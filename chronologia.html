@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chronologia postaci — oś czasu</title>
+  <style>
+    :root {
+      --bg: #110626;
+      --bg-deep: #0b031a;
+      --panel: #170a33;
+      --panel-2: #1e0e42;
+      --text: #ece6ff;
+      --muted: #a496c9;
+      --line: #2a1559;
+      --line-soft: rgba(167, 139, 250, 0.16);
+      --accent: #a78bfa;
+      --cutoff: #fb7185;
+      --past-line: #c084fc;
+      --track-width: 2.6px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(17, 6, 38, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 20px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    h1 { margin: 0; font-size: 18px; font-weight: 700; color: var(--text); }
+    .sub { font-size: 12px; color: var(--muted); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .filter-btn:hover { border-color: #5b21b6; transform: translateY(-1px); }
+    .filter-btn.active { border-color: #d8b4fe; background: var(--panel-2); }
+
+    .dot-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+
+    .legend-hollow {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2.4px solid #ddd6fe;
+      background: var(--bg);
+      display: inline-block;
+    }
+
+    .legend-active-neon {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #a5f3fc, #ddd6fe, #f9a8d4);
+      box-shadow: 0 0 8px rgba(196, 181, 253, 0.85), 0 0 14px rgba(249, 168, 212, 0.55);
+      display: inline-block;
+    }
+
+    .legend-small {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ddd6fe;
+      display: inline-block;
+    }
+
+    .cutoff-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .cutoff-box label {
+      font-size: 12px;
+      color: #fda4af;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .cutoff-box input {
+      width: 74px;
+      background: var(--bg-deep);
+      color: var(--text);
+      border: 1px solid #3b1d7a;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cutoff-box button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .cutoff-box button:hover { color: var(--text); border-color: #5b21b6; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 20px;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .detail-card { position: static !important; }
+    }
+
+    .timeline-shell {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 20px 24px;
+      overflow-x: auto;
+    }
+
+    .status-banner {
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      position: relative;
+      display: inline-block;
+      min-width: 660px;
+    }
+
+    .tracks-top {
+      display: flex;
+      align-items: flex-end;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .rank-col-header {
+      width: 52px;
+      flex-shrink: 0;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      padding-right: 10px;
+    }
+
+    .tracks-headers-stage {
+      position: relative;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .char-header-pill {
+      position: absolute;
+      bottom: 0;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--line-soft);
+    }
+
+    .chart-body { position: relative; }
+
+    .vertical-track-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: var(--track-width);
+      transform: translateX(-50%);
+      opacity: 0.82;
+      z-index: 1;
+      pointer-events: none;
+      transition: opacity 0.18s ease, width 0.14s ease;
+    }
+
+    .vertical-track-line.dimmed { opacity: 0.12; }
+    .vertical-track-line.highlighted { opacity: 1; width: 3.4px; }
+
+    .cutoff-overlay {
+      position: absolute;
+      left: 52px;
+      right: 0;
+      z-index: 8;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+    }
+
+    .cutoff-overlay.visible { display: flex; }
+
+    .cutoff-overlay-line {
+      flex: 1;
+      height: var(--track-width);
+      background: repeating-linear-gradient(
+        90deg,
+        var(--cutoff) 0px,
+        var(--cutoff) 8px,
+        transparent 8px,
+        transparent 13px
+      );
+      box-shadow: 0 0 8px rgba(251, 113, 133, 0.45);
+    }
+
+    .cutoff-overlay-badge {
+      margin-left: 8px;
+      background: #220717;
+      color: #fda4af;
+      border: 1px solid rgba(251, 113, 133, 0.5);
+      border-radius: 5px;
+      padding: 1px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .past-overlay {
+      position: absolute;
+      left: 52px;
+      right: 0;
+      z-index: 7;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+    }
+
+    .past-overlay-line {
+      flex: 1;
+      height: var(--track-width);
+      background: repeating-linear-gradient(
+        90deg,
+        var(--past-line) 0px,
+        var(--past-line) 6px,
+        transparent 6px,
+        transparent 11px
+      );
+      box-shadow: 0 0 8px rgba(192, 132, 252, 0.35);
+    }
+
+    .past-overlay-badge {
+      margin-left: 8px;
+      background: #1d093d;
+      color: #e9d5ff;
+      border: 1px solid rgba(192, 132, 252, 0.5);
+      border-radius: 5px;
+      padding: 1px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .scene-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 64px;
+      cursor: pointer;
+      z-index: 2;
+      transition: opacity 0.18s ease, background 0.14s ease;
+    }
+
+    .scene-row:hover { background: rgba(167, 139, 250, 0.05); }
+    .scene-row.selected { background: rgba(124, 58, 237, 0.14); }
+    .scene-row.dimmed { opacity: 0.2; }
+
+    .rank-cell {
+      width: 52px;
+      flex-shrink: 0;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      padding-right: 10px;
+    }
+
+    .tracks-row-stage {
+      position: relative;
+      height: 64px;
+      flex-shrink: 0;
+    }
+
+    .spark-svg {
+      display: block;
+      width: 100%;
+      height: 64px;
+      overflow: visible;
+    }
+
+    .spark-hit {
+      cursor: pointer;
+      transition: filter 0.14s ease;
+    }
+
+    .spark-hit:hover {
+      filter: brightness(1.18);
+    }
+
+    .hover-label {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      background: #0e0422;
+      color: var(--text);
+      border: 1px solid #4c1d95;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(6, 1, 18, 0.65);
+      max-width: 300px;
+      opacity: 0;
+      transform: translate(12px, 12px);
+      transition: opacity 0.1s ease;
+      white-space: normal;
+    }
+
+    .hover-label.visible { opacity: 1; }
+
+    .hover-label-sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .detail-card {
+      position: sticky;
+      top: 114px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .detail-card h2 { margin: 0 0 8px; font-size: 16px; color: var(--text); }
+    .detail-empty { color: var(--muted); font-size: 13px; }
+    .detail-row { margin-top: 10px; font-size: 13px; }
+
+    .detail-label {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .thread-btn {
+      margin-top: 16px;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      background: var(--bg);
+      border: 1px solid var(--thread-color, #a78bfa);
+      color: var(--thread-neon, #ece6ff);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--thread-color, #a78bfa) 24%, transparent);
+      transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .thread-btn:hover:not(.disabled) {
+      transform: translateY(-1px);
+      background: var(--panel-2);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--thread-neon, #ddd6fe) 40%, transparent);
+    }
+
+    .thread-btn.disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+      border-style: dashed;
+    }
+
+    .thread-btn svg {
+      flex-shrink: 0;
+      overflow: visible;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>Chronologia postaci</h1>
+        <div class="sub">Najnowsze u góry • Najedź na iskrę, aby zobaczyć nazwę wydarzenia • Kliknij, aby zobaczyć szczegóły</div>
+      </div>
+      <div class="controls" id="filterControls"></div>
+    </div>
+    <div class="legend-bar">
+      <div class="legend">
+        <span class="legend-item"><span class="dot-swatch" style="background:#e9d5ff"></span> Zakończona</span>
+        <span class="legend-item"><span class="legend-active-neon"></span> W trakcie (neon)</span>
+        <span class="legend-item"><span class="legend-hollow"></span> Zaplanowana (obrys)</span>
+        <span class="legend-item"><span class="legend-small"></span> Spoza głównych linii (mniejsza iskra)</span>
+      </div>
+      <div class="cutoff-box">
+        <label for="cutoffInput">Nieprzekraczalna linia (#):</label>
+        <input type="number" id="cutoffInput" step="1" placeholder="np. 325" />
+        <button type="button" id="clearCutoffBtn">Ukryj</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="timeline-shell">
+      <div class="status-banner" id="dataStatus"></div>
+      <div class="chart-wrap" id="chartWrap">
+        <div class="tracks-top">
+          <div class="rank-col-header">Poz.</div>
+          <div class="tracks-headers-stage" id="tracksHeadersStage"></div>
+        </div>
+        <div class="chart-body" id="chartBody">
+          <div class="past-overlay" id="pastOverlay">
+            <div class="past-overlay-line"></div>
+            <span class="past-overlay-badge">Przeszłość (#0)</span>
+          </div>
+          <div class="cutoff-overlay" id="cutoffOverlay">
+            <div class="cutoff-overlay-line"></div>
+            <span class="cutoff-overlay-badge" id="cutoffBadge">Nieprzekraczalna Linia Chronologii</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="detail-card" id="detailPanel">
+      <h2>Szczegóły sceny</h2>
+      <p class="detail-empty">Kliknij dowolną iskrę lub scenę na osi, żeby zobaczyć pełny opis i uczestników.</p>
+    </aside>
+  </main>
+
+  <div class="hover-label" id="hoverLabel" aria-hidden="true"></div>
+
+  <script>
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?output=csv";
+
+    const DEFAULT_CUTOFF = 325;
+    const PAST_CUTOFF = 0;
+    const SPARK_STROKE_WIDTH = 2.6;
+
+    const MAIN_CHARACTERS = [
+      { name: "Molly", color: "#22c55e" },
+      { name: "Dee Dee", color: "#ef4444" },
+      { name: "Lou", color: "#ec4899" },
+      { name: "Eliot", color: "#a855f7" },
+      { name: "Emory", color: "#94a3b8" },
+      { name: "Quaxo", color: "#38bdf8" },
+      { name: "Lambert", color: "#eab308" },
+      { name: "Nora", color: "#fb923c" }
+    ];
+
+    const SAMPLE_SCENES = [
+      { kolejnosc: 410, postacie: ["Molly"], goscie: ["Tyk"], tytul: "Audencja u Tyka?", status: "plan", opis: "", link: "" },
+      { kolejnosc: 360, postacie: ["Lou", "Eliot"], goscie: [], tytul: "Wspólna scena w trakcie", status: "w trakcie", opis: "", link: "" },
+      { kolejnosc: 10, postacie: ["Quaxo", "Dee Dee"], goscie: [], tytul: "Quaxo rodzi się z koszmarów Dee Dee", status: "zakończona", opis: "", link: "" },
+      { kolejnosc: -10, postacie: ["Lou"], goscie: [], tytul: "Wspomnienie sprzed linii 0", status: "zakończona", opis: "", link: "" }
+    ];
+
+    const mainCanonicalMap = new Map(MAIN_CHARACTERS.map((c) => [c.name.toLowerCase(), c.name]));
+
+    let activeFilter = "ALL";
+    let selectedIndex = null;
+    let scenesData = [];
+    let cutoffValue = Number.isFinite(DEFAULT_CUTOFF) ? DEFAULT_CUTOFF : null;
+
+    const hoverLabelEl = document.getElementById("hoverLabel");
+    const cutoffInputEl = document.getElementById("cutoffInput");
+    const clearCutoffBtnEl = document.getElementById("clearCutoffBtn");
+    const cutoffOverlayEl = document.getElementById("cutoffOverlay");
+    const cutoffBadgeEl = document.getElementById("cutoffBadge");
+    const pastOverlayEl = document.getElementById("pastOverlay");
+
+    cutoffInputEl.value = cutoffValue !== null ? String(cutoffValue) : "";
+
+    cutoffInputEl.addEventListener("input", () => {
+      const txt = cutoffInputEl.value.trim();
+      if (txt === "") {
+        cutoffValue = null;
+      } else {
+        const num = Number(txt.replace(",", "."));
+        cutoffValue = Number.isFinite(num) ? num : null;
+      }
+      positionThresholdLines();
+    });
+
+    clearCutoffBtnEl.addEventListener("click", () => {
+      cutoffValue = null;
+      cutoffInputEl.value = "";
+      positionThresholdLines();
+    });
+
+    function lightenHex(hex, amount = 0.55) {
+      const clean = String(hex || "").replace("#", "").trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "#e9d5ff";
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      const mix = (c) => Math.min(255, Math.round(c + (255 - c) * amount));
+      return `#${[mix(r), mix(g), mix(b)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    }
+
+    function getRowTopForThreshold(rows, bodyEl, threshold) {
+      for (const r of rows) {
+        const rNum = Number(r.dataset.kolejnosc);
+        if (rNum < threshold) {
+          return r.offsetTop;
+        }
+      }
+      return bodyEl.scrollHeight;
+    }
+
+    function positionThresholdLines() {
+      const bodyEl = document.getElementById("chartBody");
+      const rows = Array.from(bodyEl.querySelectorAll(".scene-row"));
+
+      if (rows.length === 0) {
+        cutoffOverlayEl.classList.remove("visible");
+        pastOverlayEl.style.display = "none";
+        return;
+      }
+
+      pastOverlayEl.style.display = "flex";
+      pastOverlayEl.style.top = `${getRowTopForThreshold(rows, bodyEl, PAST_CUTOFF)}px`;
+
+      if (cutoffValue === null) {
+        cutoffOverlayEl.classList.remove("visible");
+      } else {
+        cutoffOverlayEl.style.top = `${getRowTopForThreshold(rows, bodyEl, cutoffValue)}px`;
+        cutoffBadgeEl.textContent = `Nieprzekraczalna Linia Chronologii (#${cutoffValue})`;
+        cutoffOverlayEl.classList.add("visible");
+      }
+    }
+
+    function formatStatusLabel(status) {
+      if (status === "plan") return "zaplanowana";
+      if (status === "w trakcie") return "w trakcie";
+      return "zakończona";
+    }
+
+    function showHoverLabel(event, scene, extraNote) {
+      const statusText = scene.status === "plan"
+        ? " • zaplanowana"
+        : (scene.status === "w trakcie" ? " • w trakcie" : "");
+      const noteText = extraNote ? `${extraNote}${statusText}` : (statusText ? statusText.replace(" • ", "") : "");
+      hoverLabelEl.innerHTML = `
+        ${escapeHtml(scene.tytul)}
+        ${noteText ? `<span class="hover-label-sub">${escapeHtml(noteText)}</span>` : ""}
+      `;
+      hoverLabelEl.classList.add("visible");
+      moveHoverLabel(event);
+    }
+
+    function moveHoverLabel(event) {
+      hoverLabelEl.style.left = `${event.clientX}px`;
+      hoverLabelEl.style.top = `${event.clientY}px`;
+    }
+
+    function hideHoverLabel() {
+      hoverLabelEl.classList.remove("visible");
+    }
+
+    function normalizeStatus(rawStatus) {
+      const val = (rawStatus || "").trim().toLowerCase();
+      if (["plan", "zaplanowana", "zaplanowane", "przyszla", "przyszła", "todo", "planned"].includes(val)) {
+        return "plan";
+      }
+      if (["w trakcie", "w_trakcie", "wtrakcie", "aktywna", "aktywne", "trwa", "in progress", "in_progress"].includes(val)) {
+        return "w trakcie";
+      }
+      return "zakończona";
+    }
+
+    function splitNames(raw) {
+      if (!raw) return [];
+      return raw.split(/[,;/]+/).map((s) => s.trim()).filter(Boolean);
+    }
+
+    function parseSceneRow(rowObj) {
+      const rankNum = Number(String(rowObj.kolejnosc ?? "").replace(",", "."));
+      const rawChars = [...splitNames(rowObj.postacie), ...splitNames(rowObj.uczestnicy)];
+      const explicitGuests = splitNames(rowObj.goscie || rowObj.inne || rowObj.poboczne);
+
+      const mainSet = new Set();
+      const guestSet = new Set(explicitGuests);
+
+      for (const person of rawChars) {
+        const canonical = mainCanonicalMap.get(person.toLowerCase());
+        if (canonical) mainSet.add(canonical);
+        else guestSet.add(person);
+      }
+
+      return {
+        kolejnosc: Number.isFinite(rankNum) ? rankNum : 0,
+        postacie: Array.from(mainSet),
+        goscie: Array.from(guestSet),
+        tytul: (rowObj.tytul || rowObj.nazwa || "Bez tytułu").trim(),
+        status: normalizeStatus(rowObj.status || rowObj.typ),
+        opis: (rowObj.opis || "").trim(),
+        link: (rowObj.link || rowObj.url || "").trim()
+      };
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let current = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { field += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { field += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ",") { current.push(field); field = ""; }
+          else if (ch === "\r" && next === "\n") { current.push(field); rows.push(current); current = []; field = ""; i++; }
+          else if (ch === "\n" || ch === "\r") { current.push(field); rows.push(current); current = []; field = ""; }
+          else { field += ch; }
+        }
+      }
+      if (field.length > 0 || current.length > 0) { current.push(field); rows.push(current); }
+
+      if (rows.length < 2) return [];
+      const headers = rows[0].map((h) => h.trim().toLowerCase());
+      return rows
+        .slice(1)
+        .filter((r) => r.some((cell) => cell.trim() !== ""))
+        .map((r) => {
+          const obj = {};
+          headers.forEach((h, idx) => { obj[h] = r[idx] ?? ""; });
+          return obj;
+        });
+    }
+
+    function createSparkPath(cx, cy, armX, armY, waist) {
+      const topX = cx, topY = cy - armY;
+      const rightX = cx + armX, rightY = cy;
+      const botX = cx, botY = cy + armY;
+      const leftX = cx - armX, leftY = cy;
+
+      const cTR_x = cx + waist, cTR_y = cy - waist;
+      const cBR_x = cx + waist, cBR_y = cy + waist;
+      const cBL_x = cx - waist, cBL_y = cy + waist;
+      const cTL_x = cx - waist, cTL_y = cy - waist;
+
+      return [
+        `M ${topX} ${topY}`,
+        `Q ${cTR_x} ${cTR_y} ${rightX} ${rightY}`,
+        `Q ${cBR_x} ${cBR_y} ${botX} ${botY}`,
+        `Q ${cBL_x} ${cBL_y} ${leftX} ${leftY}`,
+        `Q ${cTL_x} ${cTL_y} ${topX} ${topY}`,
+        `Z`
+      ].join(" ");
+    }
+
+    function createSparkBridgePath(x1, x2, cy, edgeHalfH, midHalfH) {
+      const midX = (x1 + x2) / 2;
+      const top1 = cy - edgeHalfH;
+      const bot1 = cy + edgeHalfH;
+      const midTop = cy - midHalfH;
+      const midBot = cy + midHalfH;
+
+      return [
+        `M ${x1} ${top1}`,
+        `C ${x1 + (midX - x1) * 0.45} ${top1}, ${midX - (midX - x1) * 0.45} ${midTop}, ${midX} ${midTop}`,
+        `C ${midX + (x2 - midX) * 0.45} ${midTop}, ${x2 - (x2 - midX) * 0.45} ${top1}, ${x2} ${top1}`,
+        `L ${x2} ${bot1}`,
+        `C ${x2 - (x2 - midX) * 0.45} ${bot1}, ${midX + (x2 - midX) * 0.45} ${midBot}, ${midX} ${midBot}`,
+        `C ${midX - (midX - x1) * 0.45} ${midBot}, ${x1 + (midX - x1) * 0.45} ${bot1}, ${x1} ${bot1}`,
+        `Z`
+      ].join(" ");
+    }
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function createNeonGlowFilter(defs, filterId, glowColor) {
+      const filter = createSvgEl("filter", {
+        id: filterId,
+        x: "-45%",
+        y: "-45%",
+        width: "190%",
+        height: "190%"
+      });
+      const blur = createSvgEl("feGaussianBlur", {
+        in: "SourceGraphic",
+        stdDeviation: "3.2",
+        result: "blur"
+      });
+      const flood = createSvgEl("feFlood", {
+        "flood-color": glowColor,
+        "flood-opacity": "0.85",
+        result: "color"
+      });
+      const compositeColor = createSvgEl("feComposite", {
+        in: "color",
+        in2: "blur",
+        operator: "in",
+        result: "coloredBlur"
+      });
+      const merge = createSvgEl("feMerge");
+      merge.appendChild(createSvgEl("feMergeNode", { in: "coloredBlur" }));
+      merge.appendChild(createSvgEl("feMergeNode", { in: "SourceGraphic" }));
+
+      filter.appendChild(blur);
+      filter.appendChild(flood);
+      filter.appendChild(compositeColor);
+      filter.appendChild(merge);
+      defs.appendChild(filter);
+    }
+
+    function getSceneAccentColor(scene) {
+      if (scene.postacie && scene.postacie.length > 0) {
+        const found = MAIN_CHARACTERS.find((c) => c.name === scene.postacie[0]);
+        if (found) return found.color;
+      }
+      return "#a78bfa";
+    }
+
+    function renderFilters() {
+      const container = document.getElementById("filterControls");
+      container.innerHTML = "";
+
+      const allBtn = document.createElement("button");
+      allBtn.className = `filter-btn ${activeFilter === "ALL" ? "active" : ""}`;
+      allBtn.textContent = "Wszyscy";
+      allBtn.onclick = () => { activeFilter = "ALL"; render(); };
+      container.appendChild(allBtn);
+
+      MAIN_CHARACTERS.forEach((char) => {
+        const btn = document.createElement("button");
+        btn.className = `filter-btn ${activeFilter === char.name ? "active" : ""}`;
+        btn.innerHTML = `<span class="dot-swatch" style="background:${char.color}"></span>${char.name}`;
+        btn.onclick = () => {
+          activeFilter = activeFilter === char.name ? "ALL" : char.name;
+          render();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderDetail(scene) {
+      const panel = document.getElementById("detailPanel");
+      if (!scene) {
+        panel.innerHTML = `
+          <h2>Szczegóły sceny</h2>
+          <p class="detail-empty">Kliknij dowolną iskrę lub scenę na osi, żeby zobaczyć pełny opis i uczestników.</p>
+        `;
+        return;
+      }
+
+      const participants = [
+        ...scene.postacie,
+        ...scene.goscie.map((g) => `${g} (spoza głównych linii)`)
+      ];
+
+      const accentColor = getSceneAccentColor(scene);
+      const neonColor = lightenHex(accentColor, 0.55);
+      const sparkIconPath = createSparkPath(9, 9, 8.2, 8.2, 1.5);
+      const sparkIconSvg = `
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path d="${sparkIconPath}" fill="${neonColor}" stroke="${accentColor}" stroke-width="1.2" />
+        </svg>
+      `;
+
+      const hasLink = Boolean(scene.link);
+      const buttonHtml = hasLink
+        ? `<a class="thread-btn" style="--thread-color:${escapeAttr(accentColor)};--thread-neon:${escapeAttr(neonColor)}" href="${escapeAttr(scene.link)}" target="_blank" rel="noopener noreferrer">${sparkIconSvg}<span>Przejdź do wątku</span></a>`
+        : `<span class="thread-btn disabled" style="--thread-color:${escapeAttr(accentColor)};--thread-neon:${escapeAttr(neonColor)}" aria-disabled="true">${sparkIconSvg}<span>Przejdź do wątku</span></span>`;
+
+      panel.innerHTML = `
+        <h2>${escapeHtml(scene.tytul)}</h2>
+        <div class="detail-row">
+          <span class="detail-label">Pozycja na osi</span>
+          #${scene.kolejnosc} • ${escapeHtml(formatStatusLabel(scene.status))}
+          ${scene.kolejnosc < PAST_CUTOFF ? `<br><span class="detail-empty">Poniżej linii przeszłości (#${PAST_CUTOFF})</span>` : ""}
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Uczestnicy</span>
+          ${participants.length ? escapeHtml(participants.join(", ")) : "Brak wpisanych"}
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Opis</span>
+          ${scene.opis ? escapeHtml(scene.opis) : "<span class='detail-empty'>Brak opisu</span>"}
+        </div>
+        ${buttonHtml}
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;");
+    }
+
+    function getTrackX(trackIndex, trackSpacing) {
+      return 34 + trackIndex * trackSpacing;
+    }
+
+    function render() {
+      renderFilters();
+
+      const trackSpacing = 76;
+      const stageWidth = 34 + MAIN_CHARACTERS.length * trackSpacing;
+      const rankColWidth = 52;
+      const rowHeight = 64;
+      const cy = rowHeight / 2;
+
+      const headersStage = document.getElementById("tracksHeadersStage");
+      headersStage.style.width = `${stageWidth}px`;
+      headersStage.innerHTML = "";
+
+      MAIN_CHARACTERS.forEach((char, idx) => {
+        const pill = document.createElement("div");
+        pill.className = "char-header-pill";
+        pill.style.left = `${getTrackX(idx, trackSpacing)}px`;
+        pill.style.color = char.color;
+        pill.textContent = char.name;
+        headersStage.appendChild(pill);
+      });
+
+      const bodyEl = document.getElementById("chartBody");
+      Array.from(bodyEl.querySelectorAll(".vertical-track-line, .scene-row")).forEach((el) => el.remove());
+
+      MAIN_CHARACTERS.forEach((char, idx) => {
+        const vLine = document.createElement("div");
+        vLine.className = "vertical-track-line";
+        vLine.style.left = `${rankColWidth + getTrackX(idx, trackSpacing)}px`;
+        vLine.style.background = char.color;
+        if (activeFilter !== "ALL") {
+          if (activeFilter === char.name) vLine.classList.add("highlighted");
+          else vLine.classList.add("dimmed");
+        }
+        bodyEl.appendChild(vLine);
+      });
+
+      const sorted = [...scenesData].sort((a, b) => b.kolejnosc - a.kolejnosc);
+      const isPlanned = (s) => s.status === "plan";
+      const isInProgress = (s) => s.status === "w trakcie";
+
+      sorted.forEach((scene, idx) => {
+        const matchesFilter = activeFilter === "ALL" || scene.postacie.includes(activeFilter);
+
+        const row = document.createElement("div");
+        row.className = `scene-row ${!matchesFilter ? "dimmed" : ""} ${selectedIndex === idx ? "selected" : ""}`;
+        row.dataset.kolejnosc = String(scene.kolejnosc);
+        row.onclick = () => {
+          selectedIndex = idx;
+          render();
+          renderDetail(scene);
+        };
+
+        const rankCell = document.createElement("div");
+        rankCell.className = "rank-cell";
+        rankCell.textContent = `#${scene.kolejnosc}`;
+
+        const rowStage = document.createElement("div");
+        rowStage.className = "tracks-row-stage";
+        rowStage.style.width = `${stageWidth}px`;
+
+        const svg = createSvgEl("svg", {
+          class: "spark-svg",
+          viewBox: `0 0 ${stageWidth} ${rowHeight}`,
+          width: stageWidth,
+          height: rowHeight
+        });
+        const defs = createSvgEl("defs");
+        svg.appendChild(defs);
+
+        const anchorTrackIndices = scene.postacie
+          .map((name) => MAIN_CHARACTERS.findIndex((c) => c.name === name))
+          .filter((i) => i !== -1);
+
+        const hasGuests = scene.goscie.length > 0;
+        const guestAnchorIdx = anchorTrackIndices.length > 0 ? anchorTrackIndices[0] : 0;
+
+        const nodesToDraw = [];
+
+        anchorTrackIndices.forEach((tIdx) => {
+          const isGuestInteraction = hasGuests && tIdx === guestAnchorIdx;
+          const char = MAIN_CHARACTERS[tIdx];
+          nodesToDraw.push({
+            trackIdx: tIdx,
+            x: getTrackX(tIdx, trackSpacing),
+            color: char.color,
+            neonColor: lightenHex(char.color, 0.58),
+            isGuest: isGuestInteraction,
+            hoverNote: isGuestInteraction
+              ? `${scene.goscie.join(", ")} (przy ${char.name})`
+              : char.name
+          });
+        });
+
+        if (anchorTrackIndices.length === 0 && hasGuests) {
+          const char = MAIN_CHARACTERS[guestAnchorIdx];
+          nodesToDraw.push({
+            trackIdx: guestAnchorIdx,
+            x: getTrackX(guestAnchorIdx, trackSpacing),
+            color: char.color,
+            neonColor: lightenHex(char.color, 0.58),
+            isGuest: true,
+            hoverNote: scene.goscie.join(", ")
+          });
+        }
+
+        const inProgress = isInProgress(scene);
+
+        if (nodesToDraw.length >= 2) {
+          const sortedNodes = [...nodesToDraw].sort((a, b) => a.x - b.x);
+          for (let i = 0; i < sortedNodes.length - 1; i++) {
+            const leftNode = sortedNodes[i];
+            const rightNode = sortedNodes[i + 1];
+            const gradId = `grad-${idx}-${i}`;
+            const neonGradId = `neon-grad-${idx}-${i}`;
+            const glowFilterId = `bridge-glow-${idx}-${i}`;
+
+            const grad = createSvgEl("linearGradient", {
+              id: gradId,
+              x1: "0%",
+              y1: "0%",
+              x2: "100%",
+              y2: "0%"
+            });
+            grad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": leftNode.color }));
+            grad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": rightNode.color }));
+            defs.appendChild(grad);
+
+            const neonGrad = createSvgEl("linearGradient", {
+              id: neonGradId,
+              x1: "0%",
+              y1: "0%",
+              x2: "100%",
+              y2: "0%"
+            });
+            neonGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": leftNode.neonColor }));
+            neonGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": rightNode.neonColor }));
+            defs.appendChild(neonGrad);
+
+            if (inProgress) {
+              createNeonGlowFilter(defs, glowFilterId, leftNode.neonColor);
+            }
+
+            const edgeHalfH = isPlanned(scene) ? 1.8 : 2.6;
+            const midHalfH = isPlanned(scene) ? 0.9 : 1.2;
+            const bridgePath = createSparkBridgePath(
+              leftNode.x,
+              rightNode.x,
+              cy,
+              edgeHalfH,
+              midHalfH
+            );
+
+            const bridgeEl = createSvgEl("path", {
+              d: bridgePath,
+              fill: isPlanned(scene) ? "none" : (inProgress ? `url(#${neonGradId})` : `url(#${gradId})`),
+              stroke: isPlanned(scene)
+                ? `url(#${gradId})`
+                : (inProgress ? `url(#${neonGradId})` : "none"),
+              "stroke-width": isPlanned(scene)
+                ? String(SPARK_STROKE_WIDTH * 0.75)
+                : (inProgress ? "1.2" : "0"),
+              filter: inProgress ? `url(#${glowFilterId})` : "none",
+              opacity: "0.95"
+            });
+            svg.appendChild(bridgeEl);
+          }
+        }
+
+        nodesToDraw.forEach((n, nIdx) => {
+          const armX = n.isGuest ? 8.5 : 13;
+          const armY = n.isGuest ? 10.5 : 15;
+          const waist = n.isGuest ? 1.7 : 2.5;
+          const sparkD = createSparkPath(n.x, cy, armX, armY, waist);
+          const nodeGlowId = `node-glow-${idx}-${nIdx}`;
+
+          if (inProgress) {
+            createNeonGlowFilter(defs, nodeGlowId, n.neonColor);
+          }
+
+          const sparkEl = createSvgEl("path", {
+            class: "spark-hit",
+            d: sparkD,
+            fill: isPlanned(scene) ? "#110626" : (inProgress ? n.neonColor : n.color),
+            stroke: inProgress ? n.neonColor : n.color,
+            "stroke-width": isPlanned(scene)
+              ? String(SPARK_STROKE_WIDTH)
+              : (inProgress ? "1.6" : "0.7"),
+            filter: inProgress ? `url(#${nodeGlowId})` : "none"
+          });
+
+          sparkEl.addEventListener("mouseenter", (e) => showHoverLabel(e, scene, n.hoverNote));
+          sparkEl.addEventListener("mousemove", moveHoverLabel);
+          sparkEl.addEventListener("mouseleave", hideHoverLabel);
+          svg.appendChild(sparkEl);
+        });
+
+        rowStage.appendChild(svg);
+        row.appendChild(rankCell);
+        row.appendChild(rowStage);
+        bodyEl.appendChild(row);
+      });
+
+      positionThresholdLines();
+    }
+
+    async function init() {
+      const statusEl = document.getElementById("dataStatus");
+
+      if (!SHEET_CSV_URL) {
+        scenesData = [...SAMPLE_SCENES];
+        statusEl.textContent = "Tryb podglądu (dane przykładowe). Podmień SHEET_CSV_URL w kodzie, aby połączyć z arkuszem Google.";
+        render();
+        return;
+      }
+
+      try {
+        statusEl.textContent = "Pobieranie danych z arkusza...";
+        const res = await fetch(SHEET_CSV_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const csvText = await res.text();
+        const parsedRows = parseCSV(csvText);
+        scenesData = parsedRows.map(parseSceneRow);
+        statusEl.textContent = `Załadowano ${scenesData.length} scen z arkusza.`;
+      } catch (err) {
+        scenesData = [...SAMPLE_SCENES];
+        statusEl.textContent = `Nie udało się pobrać arkusza (${err.message}). Wyświetlam dane przykładowe.`;
+      }
+
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>
