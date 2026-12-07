@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chronologia postaci — oś czasu</title>
+  <title>Płońmy Razem</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
   <style>
     :root {
       --bg: #110626;
@@ -50,8 +52,48 @@
       margin-bottom: 10px;
     }
 
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
     h1 { margin: 0; font-size: 18px; font-weight: 700; color: var(--text); }
     .sub { font-size: 12px; color: var(--muted); }
+
+    .nav-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-deep);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+
+    .nav-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text);
+      background: rgba(167, 139, 250, 0.08);
+    }
+
+    .nav-tab.active {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: #6d28d9;
+    }
 
     .controls {
       display: flex;
@@ -170,13 +212,303 @@
 
     .cutoff-box button:hover { color: var(--text); border-color: #5b21b6; }
 
+    .view-section {
+      display: none;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Strona główna / Hub */
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1140px) {
+      .hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 520px) {
+      .hub-grid { grid-template-columns: 1fr; }
+    }
+
+    .hub-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s ease, transform 0.14s ease;
+    }
+
+    .hub-card:hover {
+      border-color: #6d28d9;
+      transform: translateY(-2px);
+    }
+
+    .hub-card h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .hub-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .hub-open-btn {
+      align-self: flex-start;
+      border: 1px solid #6d28d9;
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hub-open-btn:hover {
+      border-color: #d8b4fe;
+    }
+
+    .hub-panels {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .hub-panels { grid-template-columns: 1fr; }
+    }
+
+    .box-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .box-card h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-pill {
+      background: var(--bg-deep);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+
+    .stat-pill strong {
+      font-size: 15px;
+      display: block;
+      color: var(--text);
+    }
+
+    .mini-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mini-item {
+      background: var(--bg-deep);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .mini-item-main {
+      min-width: 0;
+    }
+
+    .mini-item-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .go-scene-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      background: var(--panel);
+      border: 1px solid var(--btn-color, #a78bfa);
+      color: var(--btn-neon, #ddd6fe);
+      transition: transform 0.12s ease, background 0.14s ease;
+    }
+
+    .go-scene-btn:hover {
+      transform: translateY(-1px);
+      background: var(--panel-2);
+    }
+
+    .go-scene-btn svg {
+      flex-shrink: 0;
+      overflow: visible;
+    }
+
+    /* Zakładka Postacie + Wykres kołowy partnerów */
+    .characters-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .characters-grid { grid-template-columns: 1fr; }
+    }
+
+    .char-stat-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .char-stat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .char-stat-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .char-count-badge {
+      background: var(--bg-deep);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .char-breakdown {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .char-chart-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg-deep);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    @media (max-width: 540px) {
+      .char-chart-row { flex-direction: column; align-items: flex-start; }
+    }
+
+    .pie-wrap {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      flex-shrink: 0;
+    }
+
+    .pie-legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      min-width: 0;
+      flex: 1;
+      align-content: center;
+    }
+
+    @media (max-width: 1120px) {
+      .pie-legend { grid-template-columns: 1fr; }
+    }
+
+    .pie-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pie-legend-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .partner-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .partner-chip {
+      background: var(--bg-deep);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* Chronologia */
     .workspace {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 330px;
       gap: 20px;
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 20px;
       align-items: start;
     }
 
@@ -340,7 +672,7 @@
     }
 
     .scene-row:hover { background: rgba(167, 139, 250, 0.05); }
-    .scene-row.selected { background: rgba(124, 58, 237, 0.14); }
+    .scene-row.selected { background: rgba(124, 58, 237, 0.16); }
     .scene-row.dimmed { opacity: 0.2; }
 
     .rank-cell {
@@ -462,18 +794,328 @@
       flex-shrink: 0;
       overflow: visible;
     }
+
+    /* Lista życzeń i Pomysły na fabuły */
+    .notes-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tag-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .tag-pill-btn {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+    }
+
+    .tag-pill-btn:hover {
+      color: var(--text);
+      border-color: #6d28d9;
+      transform: translateY(-1px);
+    }
+
+    .tag-pill-btn.active {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: #d8b4fe;
+    }
+
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .notes-grid { grid-template-columns: 1fr; }
+    }
+
+    .note-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .note-card.highlight-flash {
+      border-color: #d8b4fe;
+      background: var(--panel-2);
+      box-shadow: 0 0 22px rgba(192, 132, 252, 0.42);
+    }
+
+    .note-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .note-card h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .note-tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .note-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-deep);
+      border: 1px solid var(--line);
+      color: #ddd6fe;
+      white-space: nowrap;
+    }
+
+    .note-desc {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--text);
+      white-space: pre-line;
+    }
+
+    .note-meta {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Zakładka Relacje (Vis.js + modal) */
+    .relations-shell {
+      width: 100%;
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .relations-header {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .relations-header h2 {
+      font-size: 15px;
+      margin: 0;
+      color: var(--text);
+      letter-spacing: 0.6px;
+    }
+
+    .relations-legend {
+      position: absolute;
+      bottom: 18px;
+      left: 18px;
+      background: rgba(11, 3, 26, 0.9);
+      backdrop-filter: blur(8px);
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    @media (max-width: 680px) {
+      .relations-legend {
+        position: static;
+        border: none;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 12px;
+      }
+    }
+
+    .relations-legend-title {
+      color: var(--text);
+      margin-bottom: 8px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 5px;
+    }
+
+    .relations-legend-item {
+      margin-bottom: 4px;
+    }
+
+    .relations-legend-npc {
+      margin-top: 8px;
+      color: #ff8a00;
+      border-top: 1px solid var(--line);
+      padding-top: 5px;
+    }
+
+    #relacje-siec {
+      width: 100%;
+      height: 680px;
+      background: var(--bg-deep);
+    }
+
+    .relations-credit {
+      padding: 8px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--panel);
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .relations-credit a {
+      color: #d8b4fe;
+      text-decoration: none;
+    }
+
+    .relations-credit a:hover {
+      text-decoration: underline;
+    }
+
+    div.vis-tooltip {
+      position: absolute;
+      background-color: var(--panel);
+      border: 1px solid #ff8a00;
+      color: #ff8a00;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      box-shadow: 0 0 12px rgba(255, 138, 0, 0.25);
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    #rpg-popup {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 1, 18, 0.85);
+      backdrop-filter: blur(6px);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .rpg-popup-card {
+      width: 100%;
+      max-width: 500px;
+      padding: 28px;
+      background: var(--panel);
+      border: 1px solid #4c1d95;
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+    }
+
+    #rpg-popup-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    #rpg-popup-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      text-align: center;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    #rpg-popup-desc {
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.6;
+      background: var(--bg-deep);
+      padding: 18px;
+      border-left: 3px solid var(--accent);
+      margin-bottom: 24px;
+      border-radius: 0 8px 8px 0;
+      max-height: 42vh;
+      overflow-y: auto;
+      white-space: pre-line;
+    }
+
+    .rpg-button {
+      display: block;
+      width: 150px;
+      margin: 0 auto;
+      background: var(--panel-2);
+      border: 1px solid #6d28d9;
+      color: var(--text);
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+      border-radius: 8px;
+    }
+
+    .rpg-button:hover {
+      border-color: #d8b4fe;
+      transform: translateY(-1px);
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="header-top">
-      <div>
-        <h1>Chronologia postaci</h1>
-        <div class="sub">Najnowsze u góry • Najedź na iskrę, aby zobaczyć nazwę wydarzenia • Kliknij, aby zobaczyć szczegóły</div>
+      <div class="brand-row">
+        <div>
+          <h1>Płońmy Razem</h1>
+          <div class="sub" id="headerSubtitle">Baza Dowodzenia • Strona główna</div>
+        </div>
+        <nav class="nav-tabs" aria-label="Zakładki">
+          <button type="button" class="nav-tab active" data-view="home">Start</button>
+          <button type="button" class="nav-tab" data-view="timeline">Chronologia</button>
+          <button type="button" class="nav-tab" data-view="characters">Postacie</button>
+          <button type="button" class="nav-tab" data-view="wishlist">Lista życzeń</button>
+          <button type="button" class="nav-tab" data-view="ideas">Pomysły na fabuły</button>
+          <button type="button" class="nav-tab" data-view="relations">Relacje</button>
+        </nav>
       </div>
       <div class="controls" id="filterControls"></div>
     </div>
-    <div class="legend-bar">
+
+    <div class="legend-bar" id="timelineBar" style="display: none;">
       <div class="legend">
         <span class="legend-item"><span class="dot-swatch" style="background:#e9d5ff"></span> Zakończona</span>
         <span class="legend-item"><span class="legend-active-neon"></span> W trakcie (neon)</span>
@@ -488,37 +1130,180 @@
     </div>
   </header>
 
-  <main class="workspace">
-    <section class="timeline-shell">
-      <div class="status-banner" id="dataStatus"></div>
-      <div class="chart-wrap" id="chartWrap">
-        <div class="tracks-top">
-          <div class="rank-col-header">Poz.</div>
-          <div class="tracks-headers-stage" id="tracksHeadersStage"></div>
+  <!-- 1. STRONA GŁÓWNA / HUB -->
+  <section class="view-section active" id="view-home">
+    <div class="hub-grid">
+      <div class="hub-card">
+        <div>
+          <h2>Chronologia</h2>
+          <p>Oś czasu dla naszych postaci, cobyśmy się nie pogubiły w tym kurwidołku</p>
         </div>
-        <div class="chart-body" id="chartBody">
-          <div class="past-overlay" id="pastOverlay">
-            <div class="past-overlay-line"></div>
-            <span class="past-overlay-badge">Przeszłość (#0)</span>
-          </div>
-          <div class="cutoff-overlay" id="cutoffOverlay">
-            <div class="cutoff-overlay-line"></div>
-            <span class="cutoff-overlay-badge" id="cutoffBadge">Nieprzekraczalna Linia Chronologii</span>
-          </div>
-        </div>
+        <button type="button" class="hub-open-btn" data-jump="timeline">Otwórz chronologię →</button>
       </div>
-    </section>
 
-    <aside class="detail-card" id="detailPanel">
-      <h2>Szczegóły sceny</h2>
-      <p class="detail-empty">Kliknij dowolną iskrę lub scenę na osi, żeby zobaczyć pełny opis i uczestników.</p>
-    </aside>
-  </main>
+      <div class="hub-card">
+        <div>
+          <h2>Postacie</h2>
+          <p>Liczba fabuł na postać, wykres kołowy z kim najczęściej pisali oraz statystyki wspólnych wątków.</p>
+        </div>
+        <button type="button" class="hub-open-btn" data-jump="characters">Otwórz postacie →</button>
+      </div>
+
+      <div class="hub-card">
+        <div>
+          <h2>Lista życzeń</h2>
+          <p>Zmiany systemu, bestie, magiczne przedmioty oraz tagi dla każdej postaci.</p>
+        </div>
+        <button type="button" class="hub-open-btn" data-jump="wishlist">Otwórz listę życzeń →</button>
+      </div>
+
+      <div class="hub-card">
+        <div>
+          <h2>Pomysły na fabuły</h2>
+          <p>Zdarzenia, wątki, tło fabularne oraz tagi dla każdej postaci.</p>
+        </div>
+        <button type="button" class="hub-open-btn" data-jump="ideas">Otwórz pomysły →</button>
+      </div>
+
+      <div class="hub-card">
+        <div>
+          <h2>Relacje</h2>
+          <p>Interaktywna mapa powiązań między postaciami oraz opisami konkretnych relacji po kliknięciu linii.</p>
+        </div>
+        <button type="button" class="hub-open-btn" data-jump="relations">Otwórz relacje →</button>
+      </div>
+    </div>
+
+    <div class="hub-panels">
+      <div class="box-card">
+        <h3>Stan chronologii i trwające fabuły</h3>
+        <div class="stats-row" id="homeStats"></div>
+        <div class="mini-list" id="homeActiveScenes"></div>
+      </div>
+
+      <div class="box-card">
+        <h3>Szybki podgląd: życzenia i pomysły</h3>
+        <div class="mini-list" id="homeNotesPreview"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. CHRONOLOGIA -->
+  <section class="view-section" id="view-timeline">
+    <div class="workspace">
+      <section class="timeline-shell">
+        <div class="status-banner" id="dataStatus"></div>
+        <div class="chart-wrap" id="chartWrap">
+          <div class="tracks-top">
+            <div class="rank-col-header">Poz.</div>
+            <div class="tracks-headers-stage" id="tracksHeadersStage"></div>
+          </div>
+          <div class="chart-body" id="chartBody">
+            <div class="past-overlay" id="pastOverlay">
+              <div class="past-overlay-line"></div>
+              <span class="past-overlay-badge">Przeszłość (#0)</span>
+            </div>
+            <div class="cutoff-overlay" id="cutoffOverlay">
+              <div class="cutoff-overlay-line"></div>
+              <span class="cutoff-overlay-badge" id="cutoffBadge">Nieprzekraczalna Linia Chronologii</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="detail-card" id="detailPanel">
+        <h2>Szczegóły sceny</h2>
+        <p class="detail-empty">Kliknij dowolną iskrę lub scenę na osi, żeby zobaczyć pełny opis i uczestników.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 3. POSTACIE -->
+  <section class="view-section" id="view-characters">
+    <div class="notes-toolbar">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:18px;">Postacie — statystyki fabuł</h2>
+        <div class="sub">Liczba fabuł dla każdej postaci oraz wykres kołowy, z kim najczęściej pisali.</div>
+      </div>
+    </div>
+    <div class="characters-grid" id="charactersGrid"></div>
+  </section>
+
+  <!-- 4. LISTA ŻYCZEŃ -->
+  <section class="view-section" id="view-wishlist">
+    <div class="notes-toolbar">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:18px;">Lista życzeń</h2>
+        <div class="sub" id="wishlistStatus">Filtruj po kategoriach lub konkretnych postaciach.</div>
+      </div>
+      <div class="tag-filter-bar" id="wishlistTagBar"></div>
+    </div>
+    <div class="notes-grid" id="wishlistGrid"></div>
+  </section>
+
+  <!-- 5. POMYSŁY NA FABUŁY -->
+  <section class="view-section" id="view-ideas">
+    <div class="notes-toolbar">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:18px;">Pomysły na fabuły</h2>
+        <div class="sub" id="ideasStatus">Filtruj po typie pomysłu lub konkretnych postaciach.</div>
+      </div>
+      <div class="tag-filter-bar" id="ideasTagBar"></div>
+    </div>
+    <div class="notes-grid" id="ideasGrid"></div>
+  </section>
+
+  <!-- 6. RELACJE -->
+  <section class="view-section" id="view-relations">
+    <div class="relations-shell">
+      <div class="relations-header">
+        <h2>MAPA POWIĄZAŃ</h2>
+        <div class="sub" id="relationsStatus">Kliknij linię między postaciami, aby otworzyć opis relacji • Kliknij awatar, aby przybliżyć</div>
+      </div>
+
+      <div id="relacje-siec"></div>
+
+      <div class="relations-legend">
+        <div class="relations-legend-title">// LEGENDA RELACJI</div>
+        <div class="relations-legend-item" style="color: #ff3ec9;">✦ Romans / Zauroczenie</div>
+        <div class="relations-legend-item" style="color: #b026ff;">✦ Obsesja / Rywalizacja</div>
+        <div class="relations-legend-item" style="color: #00f7ff;">✦ Przyjaźń / Zaufanie</div>
+        <div class="relations-legend-item" style="color: #b6c2d1;">✦ Rodzina / Krew</div>
+        <div class="relations-legend-item" style="color: #39ff14;">✦ Mentor / Opieka</div>
+        <div class="relations-legend-item" style="color: #ffd700;">✦ Dług / Kontrakt</div>
+        <div class="relations-legend-item" style="color: #34A8AA;">✦ Praca / Sojusz</div>
+        <div class="relations-legend-item" style="color: #7b68ee;">✦ Informator / Znajomość</div>
+        <div class="relations-legend-item" style="color: #ff3b5c;">✦ Wrogowie / Ex</div>
+        <div style="color: #ff8a00;">✦ Skomplikowane</div>
+        <div class="relations-legend-npc">Pomarańczowa ramka = NPC</div>
+      </div>
+
+      <div class="relations-credit">
+        Graf relacji: <a href="https://pastebin.com" target="_blank" rel="noopener noreferrer">made by Nancy</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- POPUP RELACJI -->
+  <div id="rpg-popup" role="dialog" aria-modal="true">
+    <div class="rpg-popup-card">
+      <div id="rpg-popup-title">Postać A ✦ Postać B</div>
+      <div id="rpg-popup-badge">[ KATEGORIA ]</div>
+      <div id="rpg-popup-desc"></div>
+      <button type="button" class="rpg-button" onclick="zamknijPopup()">Zamknij</button>
+    </div>
+  </div>
 
   <div class="hover-label" id="hoverLabel" aria-hidden="true"></div>
 
   <script>
-    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?output=csv";
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?gid=0&single=true&output=csv";
+    const WISHLIST_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?gid=1162115605&single=true&output=csv";
+    const IDEAS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?gid=745744334&single=true&output=csv";
+
+    // Podmień na swoje opublikowane linki CSV do zakładki Postacie (ID, Imie, Zdjecie, Rodzaj) i Relacje (Od, Do, Typ, Opis)
+    const RELATIONS_NODES_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?gid=1162873911&single=true&output=csv";
+    const RELATIONS_EDGES_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?gid=41595911&single=true&output=csv";
 
     const DEFAULT_CUTOFF = 325;
     const PAST_CUTOFF = 0;
@@ -535,19 +1320,82 @@
       { name: "Nora", color: "#fb923c" }
     ];
 
+    const WISHLIST_BASE_TAGS = ["zmiany systemu", "bestie", "magiczne przedmioty"];
+    const IDEAS_BASE_TAGS = ["zdarzenie", "wątek", "tło fabularne"];
+
     const SAMPLE_SCENES = [
       { kolejnosc: 410, postacie: ["Molly"], goscie: ["Tyk"], tytul: "Audencja u Tyka?", status: "plan", opis: "", link: "" },
-      { kolejnosc: 360, postacie: ["Lou", "Eliot"], goscie: [], tytul: "Wspólna scena w trakcie", status: "w trakcie", opis: "", link: "" },
+      { kolejnosc: 360, postacie: ["Lou", "Eliot"], goscie: [], tytul: "Wspólna scena w trakcie", status: "w trakcie", opis: "", link: "https://example.com" },
       { kolejnosc: 10, postacie: ["Quaxo", "Dee Dee"], goscie: [], tytul: "Quaxo rodzi się z koszmarów Dee Dee", status: "zakończona", opis: "", link: "" },
       { kolejnosc: -10, postacie: ["Lou"], goscie: [], tytul: "Wspomnienie sprzed linii 0", status: "zakończona", opis: "", link: "" }
     ];
 
-    const mainCanonicalMap = new Map(MAIN_CHARACTERS.map((c) => [c.name.toLowerCase(), c.name]));
+    const SAMPLE_WISHLIST = [
+      {
+        tytul: "Przegląd zasad i drobne poprawki mechaniki",
+        tagi: ["zmiany systemu", "Molly", "Lambert"],
+        opis: "Ujednolicenie kilku zapisów i ułatwienie szybkiego sprawdzania zasad w trakcie scen."
+      },
+      {
+        tytul: "Spotkanie z nową bestią poza miastem",
+        tagi: ["bestie", "Dee Dee", "Emory"],
+        opis: "Coś drapieżnego i nieoczywistego w terenie, co zmusza do współpracy."
+      },
+      {
+        tytul: "Relikwia albo przeklęty drobiazg z przeszłości",
+        tagi: ["magiczne przedmioty", "Lou", "Quaxo"],
+        opis: "Przedmiot, który ciągnie za sobą historię i ma własny kaprys."
+      }
+    ];
 
+    const SAMPLE_IDEAS = [
+      {
+        tytul: "Nagłe zdarzenie podczas spokojnego wieczoru",
+        tagi: ["zdarzenie", "Lou", "Eliot", "Molly"],
+        opis: "Coś wybucha nagle i wywraca plan wieczoru do góry nogami."
+      },
+      {
+        tytul: "Dłuższy wątek śledczy / tajemnica",
+        tagi: ["wątek", "Nora", "Lambert"],
+        opis: "Trop rozciągnięty na kilka scen, gdzie każdy szczegół ma znaczenie."
+      },
+      {
+        tytul: "Rozbudowa tła fabularnego i relacji w grupie",
+        tagi: ["tło fabularne", "Dee Dee", "Emory", "Quaxo"],
+        opis: "Sceny budujące klimat, motywacje i więzi pomiędzy postaciami."
+      }
+    ];
+
+    const SAMPLE_RELATIONS_NODES = [
+      { ID: "molly", Imie: "Molly", Zdjecie: "", Rodzaj: "" },
+      { ID: "deedee", Imie: "Dee Dee", Zdjecie: "", Rodzaj: "" },
+      { ID: "lou", Imie: "Lou", Zdjecie: "", Rodzaj: "" },
+      { ID: "eliot", Imie: "Eliot", Zdjecie: "", Rodzaj: "" },
+      { ID: "quaxo", Imie: "Quaxo", Zdjecie: "", Rodzaj: "" },
+      { ID: "tyk", Imie: "Tyk", Zdjecie: "", Rodzaj: "NPC" }
+    ];
+
+    const SAMPLE_RELATIONS_EDGES = [
+      { Od: "lou", Do: "eliot", Typ: "Przyjaźń", Opis: "Przykładowy opis relacji — podmień linki CSV w kodzie, aby wczytać własny arkusz." },
+      { Od: "deedee", Do: "quaxo", Typ: "Skomplikowane", Opis: "Przykładowa relacja między Dee Dee a Quaxo." },
+      { Od: "molly", Do: "tyk", Typ: "Informator", Opis: "Przykładowy kontakt z NPC." }
+    ];
+
+    const mainCanonicalMap = new Map(MAIN_CHARACTERS.map((c) => [c.name.toLowerCase(), c.name]));
+    const characterColorMap = new Map(MAIN_CHARACTERS.map((c) => [c.name.toLowerCase(), c.color]));
+
+    let activeView = "home";
     let activeFilter = "ALL";
-    let selectedIndex = null;
+    let activeWishlistTag = "ALL";
+    let activeIdeaTag = "ALL";
+    let selectedSceneTitle = null;
+    let highlightedNoteKey = null;
     let scenesData = [];
+    let wishlistData = [...SAMPLE_WISHLIST];
+    let ideasData = [...SAMPLE_IDEAS];
     let cutoffValue = Number.isFinite(DEFAULT_CUTOFF) ? DEFAULT_CUTOFF : null;
+    let relationsNetwork = null;
+    let relationsInitialized = false;
 
     const hoverLabelEl = document.getElementById("hoverLabel");
     const cutoffInputEl = document.getElementById("cutoffInput");
@@ -555,6 +1403,8 @@
     const cutoffOverlayEl = document.getElementById("cutoffOverlay");
     const cutoffBadgeEl = document.getElementById("cutoffBadge");
     const pastOverlayEl = document.getElementById("pastOverlay");
+    const timelineBarEl = document.getElementById("timelineBar");
+    const headerSubtitleEl = document.getElementById("headerSubtitle");
 
     cutoffInputEl.value = cutoffValue !== null ? String(cutoffValue) : "";
 
@@ -575,6 +1425,72 @@
       positionThresholdLines();
     });
 
+    document.querySelectorAll(".nav-tab").forEach((btn) => {
+      btn.addEventListener("click", () => setView(btn.dataset.view));
+    });
+
+    document.querySelectorAll("[data-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => setView(btn.dataset.jump));
+    });
+
+    function setView(viewName) {
+      activeView = viewName;
+      document.querySelectorAll(".nav-tab").forEach((t) => {
+        t.classList.toggle("active", t.dataset.view === viewName);
+      });
+      document.querySelectorAll(".view-section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === `view-${viewName}`);
+      });
+
+      timelineBarEl.style.display = viewName === "timeline" ? "flex" : "none";
+
+      const subtitles = {
+        home: "Strona główna • Przegląd trwających fabuł i skróty do modułów",
+        timeline: "Chronologia • Najnowsze u góry • Najedź na iskrę, aby zobaczyć nazwę wydarzenia",
+        characters: "Postacie • Liczba fabuł i wykresy kołowe wspólnych wątków",
+        wishlist: "Lista życzeń • Tagi: zmiany systemu, bestie, magiczne przedmioty i postacie",
+        ideas: "Pomysły na fabuły • Tagi: zdarzenie, wątek, tło fabularne i postacie",
+        relations: "Relacje • Interaktywna mapa powiązań i opisów relacji"
+      };
+      headerSubtitleEl.textContent = subtitles[viewName] || "";
+
+      renderAll();
+    }
+
+    function openSceneInTimeline(scene) {
+      activeFilter = "ALL";
+      selectedSceneTitle = scene.tytul;
+      setView("timeline");
+      renderDetail(scene);
+
+      requestAnimationFrame(() => {
+        const targetRow = Array.from(document.querySelectorAll(".scene-row"))
+          .find((r) => r.dataset.tytul === scene.tytul && Number(r.dataset.kolejnosc) === Number(scene.kolejnosc));
+        if (targetRow) {
+          targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    }
+
+    function openNoteInTab(targetView, noteIndex) {
+      activeFilter = "ALL";
+      if (targetView === "wishlist") activeWishlistTag = "ALL";
+      if (targetView === "ideas") activeIdeaTag = "ALL";
+      highlightedNoteKey = `${targetView}-${noteIndex}`;
+      setView(targetView);
+
+      requestAnimationFrame(() => {
+        const targetCard = document.querySelector(`[data-note-key="${highlightedNoteKey}"]`);
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+          targetCard.classList.add("highlight-flash");
+          setTimeout(() => {
+            targetCard.classList.remove("highlight-flash");
+          }, 2200);
+        }
+      });
+    }
+
     function lightenHex(hex, amount = 0.55) {
       const clean = String(hex || "").replace("#", "").trim();
       if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "#e9d5ff";
@@ -583,6 +1499,13 @@
       const b = parseInt(clean.slice(4, 6), 16);
       const mix = (c) => Math.min(255, Math.round(c + (255 - c) * amount));
       return `#${[mix(r), mix(g), mix(b)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+    }
+
+    function getPartnerColor(name, fallbackIdx) {
+      const known = characterColorMap.get(String(name || "").toLowerCase());
+      if (known) return known;
+      const palette = ["#c084fc", "#f472b6", "#67e8f9", "#fde047", "#fdba74"];
+      return palette[fallbackIdx % palette.length];
     }
 
     function getRowTopForThreshold(rows, bodyEl, threshold) {
@@ -686,6 +1609,26 @@
       };
     }
 
+    function parseNoteRow(rowObj) {
+      const mergedTags = [
+        ...splitNames(rowObj.tagi),
+        ...splitNames(rowObj.tag),
+        ...splitNames(rowObj.kategoria),
+        ...splitNames(rowObj.postacie),
+        ...splitNames(rowObj.uczestnicy)
+      ];
+      const uniqueTags = Array.from(new Set(mergedTags.map((t) => {
+        const cap = mainCanonicalMap.get(t.toLowerCase());
+        return cap || t;
+      })));
+
+      return {
+        tytul: (rowObj.tytul || rowObj.nazwa || "Bez tytułu").trim(),
+        tagi: uniqueTags,
+        opis: (rowObj.opis || rowObj.tresc || "").trim()
+      };
+    }
+
     function parseCSV(text) {
       const rows = [];
       let current = [];
@@ -761,6 +1704,61 @@
       ].join(" ");
     }
 
+    function createSmallSparkSvg(color) {
+      const neon = lightenHex(color, 0.55);
+      const d = createSparkPath(7, 7, 6.2, 6.2, 1.2);
+      return `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${d}" fill="${neon}" stroke="${color}" stroke-width="1.1" /></svg>`;
+    }
+
+    function createPartnersPieSvg(partnersEntries) {
+      const total = partnersEntries.reduce((acc, [, count]) => acc + count, 0);
+      const size = 104;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = 38;
+      const strokeWidth = 13;
+      const circumference = 2 * Math.PI * radius;
+
+      if (total === 0) {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-label="Brak wspólnych scen z innymi postaciami">
+            <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="#24104d" stroke-width="${strokeWidth}" />
+          </svg>
+        `;
+      }
+
+      let accumulatedOffset = 0;
+      const circlesHtml = partnersEntries.map(([name, count], idx) => {
+        const dashLength = (count / total) * circumference;
+        const pct = Math.round((count / total) * 100);
+        const color = getPartnerColor(name, idx);
+        const circle = `
+          <circle
+            cx="${cx}"
+            cy="${cy}"
+            r="${radius}"
+            fill="none"
+            stroke="${color}"
+            stroke-width="${strokeWidth}"
+            stroke-dasharray="${dashLength.toFixed(2)} ${circumference.toFixed(2)}"
+            stroke-dashoffset="${(-accumulatedOffset).toFixed(2)}"
+            transform="rotate(-90 ${cx} ${cy})"
+          >
+            <title>${escapeHtml(name)}: ${count} (${pct}%)</title>
+          </circle>
+        `;
+        accumulatedOffset += dashLength;
+        return circle;
+      }).join("");
+
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Wykres kołowy wspólnych postaci">
+          <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="#24104d" stroke-width="${strokeWidth}" />
+          ${circlesHtml}
+        </svg>
+      `;
+    }
+
     function createSvgEl(tag, attrs = {}) {
       const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
       for (const [k, v] of Object.entries(attrs)) {
@@ -816,10 +1814,12 @@
       const container = document.getElementById("filterControls");
       container.innerHTML = "";
 
+      if (activeView === "home" || activeView === "characters" || activeView === "relations") return;
+
       const allBtn = document.createElement("button");
       allBtn.className = `filter-btn ${activeFilter === "ALL" ? "active" : ""}`;
       allBtn.textContent = "Wszyscy";
-      allBtn.onclick = () => { activeFilter = "ALL"; render(); };
+      allBtn.onclick = () => { activeFilter = "ALL"; renderAll(); };
       container.appendChild(allBtn);
 
       MAIN_CHARACTERS.forEach((char) => {
@@ -828,7 +1828,7 @@
         btn.innerHTML = `<span class="dot-swatch" style="background:${char.color}"></span>${char.name}`;
         btn.onclick = () => {
           activeFilter = activeFilter === char.name ? "ALL" : char.name;
-          render();
+          renderAll();
         };
         container.appendChild(btn);
       });
@@ -860,8 +1860,8 @@
 
       const hasLink = Boolean(scene.link);
       const buttonHtml = hasLink
-        ? `<a class="thread-btn" style="--thread-color:${escapeAttr(accentColor)};--thread-neon:${escapeAttr(neonColor)}" href="${escapeAttr(scene.link)}" target="_blank" rel="noopener noreferrer">${sparkIconSvg}<span>Przejdź do wątku</span></a>`
-        : `<span class="thread-btn disabled" style="--thread-color:${escapeAttr(accentColor)};--thread-neon:${escapeAttr(neonColor)}" aria-disabled="true">${sparkIconSvg}<span>Przejdź do wątku</span></span>`;
+        ? `<a class="thread-btn" style="--thread-color:${escapeAttr(accentColor)};--thread-neon:${escapeAttr(neonColor)}" href="${escapeAttr(scene.link)}" target="_blank" rel="noopener noreferrer">${sparkIconSvg}<span>przejdź do wątku</span></a>`
+        : `<span class="thread-btn disabled" style="--thread-color:${escapeAttr(accentColor)};--thread-neon:${escapeAttr(neonColor)}" aria-disabled="true">${sparkIconSvg}<span>przejdź do wątku</span></span>`;
 
       panel.innerHTML = `
         <h2>${escapeHtml(scene.tytul)}</h2>
@@ -898,9 +1898,228 @@
       return 34 + trackIndex * trackSpacing;
     }
 
-    function render() {
-      renderFilters();
+    function renderHome() {
+      const statsEl = document.getElementById("homeStats");
+      const activeListEl = document.getElementById("homeActiveScenes");
+      const previewListEl = document.getElementById("homeNotesPreview");
 
+      const total = scenesData.length;
+      const inProg = scenesData.filter((s) => s.status === "w trakcie").length;
+      const planned = scenesData.filter((s) => s.status === "plan").length;
+      const done = scenesData.filter((s) => s.status === "zakończona").length;
+
+      statsEl.innerHTML = `
+        <div class="stat-pill"><strong>${total}</strong>Wszystkich scen</div>
+        <div class="stat-pill"><strong>${inProg}</strong>W trakcie</div>
+        <div class="stat-pill"><strong>${planned}</strong>Zaplanowanych</div>
+        <div class="stat-pill"><strong>${done}</strong>Zakończonych</div>
+      `;
+
+      const inProgressScenes = [...scenesData]
+        .filter((s) => s.status === "w trakcie")
+        .sort((a, b) => b.kolejnosc - a.kolejnosc);
+
+      activeListEl.innerHTML = "";
+      if (inProgressScenes.length === 0) {
+        activeListEl.innerHTML = `<div class="mini-item"><div class="mini-item-main"><span class="detail-empty">Brak scen aktualnie oznaczonych jako „w trakcie”.</span></div></div>`;
+      } else {
+        inProgressScenes.forEach((s) => {
+          const accent = getSceneAccentColor(s);
+          const neon = lightenHex(accent, 0.55);
+          const itemEl = document.createElement("div");
+          itemEl.className = "mini-item";
+          itemEl.innerHTML = `
+            <div class="mini-item-main">
+              <div><strong>#${s.kolejnosc}</strong> — ${escapeHtml(s.tytul)}</div>
+              <div class="mini-item-meta">${escapeHtml([...s.postacie, ...s.goscie].join(", ") || "Bez uczestników")}</div>
+            </div>
+          `;
+
+          if (s.link) {
+            const linkBtn = document.createElement("a");
+            linkBtn.className = "go-scene-btn";
+            linkBtn.href = s.link;
+            linkBtn.target = "_blank";
+            linkBtn.rel = "noopener noreferrer";
+            linkBtn.style.setProperty("--btn-color", accent);
+            linkBtn.style.setProperty("--btn-neon", neon);
+            linkBtn.innerHTML = `${createSmallSparkSvg(accent)}<span>Przejdź do fabuły</span>`;
+            itemEl.appendChild(linkBtn);
+          } else {
+            const fallbackBtn = document.createElement("button");
+            fallbackBtn.type = "button";
+            fallbackBtn.className = "go-scene-btn";
+            fallbackBtn.style.setProperty("--btn-color", accent);
+            fallbackBtn.style.setProperty("--btn-neon", neon);
+            fallbackBtn.innerHTML = `${createSmallSparkSvg(accent)}<span>Przejdź do fabuły</span>`;
+            fallbackBtn.onclick = () => openSceneInTimeline(s);
+            itemEl.appendChild(fallbackBtn);
+          }
+
+          activeListEl.appendChild(itemEl);
+        });
+      }
+
+      const combinedPreview = [
+        ...wishlistData.slice(0, 2).map((w, idx) => ({ kind: "Życzenie", targetView: "wishlist", noteIndex: idx, ...w })),
+        ...ideasData.slice(0, 2).map((i, idx) => ({ kind: "Pomysł", targetView: "ideas", noteIndex: idx, ...i }))
+      ];
+
+      const lavenderAccent = "#a78bfa";
+      const lavenderNeon = "#ddd6fe";
+
+      previewListEl.innerHTML = "";
+      combinedPreview.forEach((item) => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "mini-item";
+        rowEl.innerHTML = `
+          <div class="mini-item-main">
+            <div><strong>[${escapeHtml(item.kind)}]</strong> ${escapeHtml(item.tytul)}</div>
+            <div class="mini-item-meta">${escapeHtml(item.tagi.join(", ") || "Bez tagów")}</div>
+          </div>
+        `;
+
+        const jumpBtn = document.createElement("button");
+        jumpBtn.type = "button";
+        jumpBtn.className = "go-scene-btn";
+        jumpBtn.style.setProperty("--btn-color", lavenderAccent);
+        jumpBtn.style.setProperty("--btn-neon", lavenderNeon);
+        jumpBtn.innerHTML = `${createSmallSparkSvg(lavenderAccent)}<span>Zobacz opis →</span>`;
+        jumpBtn.onclick = () => openNoteInTab(item.targetView, item.noteIndex);
+
+        rowEl.appendChild(jumpBtn);
+        previewListEl.appendChild(rowEl);
+      });
+    }
+
+    function renderCharactersStats() {
+      const grid = document.getElementById("charactersGrid");
+
+      grid.innerHTML = MAIN_CHARACTERS.map((char) => {
+        const charScenes = scenesData.filter((s) => s.postacie.includes(char.name));
+        const totalCount = charScenes.length;
+        const doneCount = charScenes.filter((s) => s.status === "zakończona").length;
+        const activeCount = charScenes.filter((s) => s.status === "w trakcie").length;
+        const planCount = charScenes.filter((s) => s.status === "plan").length;
+
+        const partnersCount = new Map();
+        charScenes.forEach((s) => {
+          const others = [
+            ...s.postacie.filter((p) => p !== char.name),
+            ...s.goscie
+          ];
+          others.forEach((otherName) => {
+            partnersCount.set(otherName, (partnersCount.get(otherName) || 0) + 1);
+          });
+        });
+
+        const topPartners = Array.from(partnersCount.entries())
+          .sort((a, b) => b[1] - a[1]);
+
+        const totalPartnerLinks = topPartners.reduce((acc, [, count]) => acc + count, 0);
+
+        const legendHtml = topPartners.length
+          ? topPartners.map(([name, count], idx) => {
+              const color = getPartnerColor(name, idx);
+              const pct = totalPartnerLinks > 0 ? Math.round((count / totalPartnerLinks) * 100) : 0;
+              return `
+                <div class="pie-legend-item" title="${escapeHtml(name)}: ${count} (${pct}%)">
+                  <span class="pie-legend-swatch" style="background:${color}"></span>
+                  <span>${escapeHtml(name)}: <strong>${count}</strong> (${pct}%)</span>
+                </div>
+              `;
+            }).join("")
+          : `<span class="detail-empty">Brak wspólnych scen z innymi postaciami.</span>`;
+
+        const partnersChipsHtml = topPartners.length
+          ? topPartners.map(([name, count]) => `<span class="partner-chip">${escapeHtml(name)} (${count})</span>`).join("")
+          : `<span class="detail-empty">Brak wspólnych fabuł z innymi postaciami.</span>`;
+
+        return `
+          <article class="char-stat-card">
+            <div class="char-stat-head">
+              <div class="char-stat-name">
+                <span class="dot-swatch" style="width:11px;height:11px;background:${char.color}"></span>
+                <span>${escapeHtml(char.name)}</span>
+              </div>
+              <span class="char-count-badge">Fabuły: ${totalCount}</span>
+            </div>
+
+            <div class="char-breakdown">
+              Zakończone: <strong>${doneCount}</strong> • W trakcie: <strong>${activeCount}</strong> • Zaplanowane: <strong>${planCount}</strong>
+            </div>
+
+            <div class="char-chart-row">
+              <div class="pie-wrap">
+                ${createPartnersPieSvg(topPartners)}
+              </div>
+              <div class="pie-legend">
+                ${legendHtml}
+              </div>
+            </div>
+
+            <div>
+              <span class="detail-label">Najczęściej pisali razem</span>
+              <div class="partner-list">${partnersChipsHtml}</div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderTagBar(barId, baseTags, selectedTag, onSelectTag) {
+      const bar = document.getElementById(barId);
+      bar.innerHTML = "";
+
+      const allTags = [
+        "ALL",
+        ...baseTags,
+        ...MAIN_CHARACTERS.map((c) => c.name)
+      ];
+
+      allTags.forEach((tag) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tag-pill-btn ${selectedTag === tag ? "active" : ""}`;
+        btn.textContent = tag === "ALL" ? "Wszystkie tagi" : tag;
+        btn.onclick = () => onSelectTag(tag);
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderTaggedNotes(gridId, viewPrefix, items, selectedTag) {
+      const grid = document.getElementById(gridId);
+
+      const indexedItems = items.map((item, idx) => ({ ...item, _idx: idx }));
+      const filtered = indexedItems.filter((item) => {
+        const matchesCharacterFilter =
+          activeFilter === "ALL" || item.tagi.some((t) => t.toLowerCase() === activeFilter.toLowerCase());
+        const matchesSelectedTag =
+          selectedTag === "ALL" || item.tagi.some((t) => t.toLowerCase() === selectedTag.toLowerCase());
+        return matchesCharacterFilter && matchesSelectedTag;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="note-card"><p class="detail-empty">Brak wpisów dla wybranego tagu lub postaci.</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item) => `
+        <article class="note-card" data-note-key="${viewPrefix}-${item._idx}">
+          <div class="note-card-top">
+            <h3>${escapeHtml(item.tytul)}</h3>
+          </div>
+          ${item.opis ? `<p class="note-desc">${escapeHtml(item.opis)}</p>` : ""}
+          <div class="note-tags-row">
+            ${item.tagi.length
+              ? item.tagi.map((t) => `<span class="note-badge">${escapeHtml(t)}</span>`).join("")
+              : `<span class="note-meta">Bez tagów</span>`}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderTimeline() {
       const trackSpacing = 76;
       const stageWidth = 34 + MAIN_CHARACTERS.length * trackSpacing;
       const rankColWidth = 52;
@@ -941,13 +2160,15 @@
 
       sorted.forEach((scene, idx) => {
         const matchesFilter = activeFilter === "ALL" || scene.postacie.includes(activeFilter);
+        const isSelected = selectedSceneTitle === scene.tytul;
 
         const row = document.createElement("div");
-        row.className = `scene-row ${!matchesFilter ? "dimmed" : ""} ${selectedIndex === idx ? "selected" : ""}`;
+        row.className = `scene-row ${!matchesFilter ? "dimmed" : ""} ${isSelected ? "selected" : ""}`;
         row.dataset.kolejnosc = String(scene.kolejnosc);
+        row.dataset.tytul = scene.tytul;
         row.onclick = () => {
-          selectedIndex = idx;
-          render();
+          selectedSceneTitle = scene.tytul;
+          renderTimeline();
           renderDetail(scene);
         };
 
@@ -1104,30 +2325,259 @@
       positionThresholdLines();
     }
 
+    // =========================================================
+    // ZAKŁADKA RELACJE (VIS.JS)
+    // =========================================================
+    function dobierzKolorRelacji(typ) {
+      if (!typ) return "#888888";
+      const t = typ.toLowerCase();
+
+      if (t.includes("romans") || t.includes("miłość") || t.includes("zauroczenie")) return "#ff3ec9";
+      if (t.includes("obsesja") || t.includes("rywal")) return "#b026ff";
+      if (t.includes("przyjaźń") || t.includes("zaufanie")) return "#00f7ff";
+      if (t.includes("rodzina") || t.includes("siostra") || t.includes("brat") || t.includes("krew")) return "#b6c2d1";
+      if (t.includes("mentor") || t.includes("uczeń") || t.includes("opieka")) return "#39ff14";
+      if (t.includes("kontrakt") || t.includes("dług") || t.includes("szantaż")) return "#ffd700";
+      if (t.includes("praca") || t.includes("sojusz") || t.includes("współprac")) return "#34A8AA";
+      if (t.includes("informator") || t.includes("znajom")) return "#7b68ee";
+      if (t.includes("ex") || t.includes("wróg") || t.includes("nienawiść")) return "#ff3b5c";
+      if (t.includes("skomplikowane")) return "#ff8a00";
+
+      return "#888888";
+    }
+
+    function pokazPopupRelacji(odKogo, doKogo, opis, kategoria, kolorLinii) {
+      document.getElementById("rpg-popup-title").innerHTML = `${escapeHtml(odKogo)} <span style="color:${escapeAttr(kolorLinii)}; opacity:0.85; margin: 0 10px;">✦</span> ${escapeHtml(doKogo)}`;
+      document.getElementById("rpg-popup-badge").innerText = `[ ${String(kategoria || "Związek").toUpperCase()} ]`;
+      document.getElementById("rpg-popup-badge").style.color = kolorLinii;
+      document.getElementById("rpg-popup-desc").innerText = opis || kategoria || "Brak opisu relacji.";
+      document.getElementById("rpg-popup-desc").style.borderLeftColor = kolorLinii;
+
+      document.getElementById("rpg-popup").style.display = "flex";
+    }
+
+    function zamknijPopup() {
+      document.getElementById("rpg-popup").style.display = "none";
+    }
+
+    document.getElementById("rpg-popup").addEventListener("click", function (e) {
+      if (e.target === this) zamknijPopup();
+    });
+
+    function pobierzCSVVis(url) {
+      return new Promise((resolve) => {
+        Papa.parse(url, {
+          download: true,
+          header: true,
+          skipEmptyLines: true,
+          complete: function (results) {
+            resolve(results.data || []);
+          },
+          error: function () {
+            resolve([]);
+          }
+        });
+      });
+    }
+
+    function createPlaceholderAvatar(label, borderHex) {
+      const initials = String(label || "?")
+        .split(/\s+/)
+        .map((w) => w[0] || "")
+        .join("")
+        .slice(0, 2)
+        .toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="#1e0e42"/><text x="40" y="47" font-family="sans-serif" font-size="26" font-weight="bold" fill="${borderHex}" text-anchor="middle">${initials}</text></svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    async function generujSiec() {
+      const statusEl = document.getElementById("relationsStatus");
+      let danePostaci = [];
+      let daneRelacji = [];
+
+      if (RELATIONS_NODES_CSV_URL.includes("TUTAJ_WKLEJ_LINK") || RELATIONS_EDGES_CSV_URL.includes("TUTAJ_WKLEJ_LINK")) {
+        danePostaci = [...SAMPLE_RELATIONS_NODES];
+        daneRelacji = [...SAMPLE_RELATIONS_EDGES];
+        statusEl.textContent = "Tryb podglądu • Podmień RELATIONS_NODES_CSV_URL i RELATIONS_EDGES_CSV_URL w kodzie na swoje linki CSV.";
+      } else {
+        statusEl.textContent = "Pobieranie mapy relacji z arkusza...";
+        danePostaci = await pobierzCSVVis(RELATIONS_NODES_CSV_URL);
+        daneRelacji = await pobierzCSVVis(RELATIONS_EDGES_CSV_URL);
+        statusEl.textContent = `Załadowano ${danePostaci.length} postaci i ${daneRelacji.length} relacji • Kliknij linię, aby otworzyć opis`;
+      }
+
+      const nodes = new vis.DataSet(
+        danePostaci
+          .filter((w) => w.ID && w.Imie)
+          .map((wiersz) => {
+            const isNPC = wiersz.Rodzaj && wiersz.Rodzaj.trim().toUpperCase() === "NPC";
+            const charColor = characterColorMap.get(String(wiersz.Imie).trim().toLowerCase());
+            const ramkaWezla = isNPC ? "#ff8a00" : (charColor || "#d8b4fe");
+            const ramkaHover = isNPC ? "#ff3b5c" : "#ffffff";
+            const imgUrl = (wiersz.Zdjecie || "").trim() || createPlaceholderAvatar(wiersz.Imie, ramkaWezla);
+
+            return {
+              id: wiersz.ID.trim(),
+              label: wiersz.Imie.trim(),
+              shape: "circularImage",
+              image: imgUrl,
+              title: isNPC ? "NPC" : undefined,
+              color: {
+                border: ramkaWezla,
+                background: "#170a33",
+                highlight: { border: ramkaHover, background: "#1e0e42" },
+                hover: { border: ramkaHover }
+              },
+              font: {
+                color: ramkaWezla,
+                face: "Inter, sans-serif",
+                size: 14,
+                strokeWidth: 3,
+                strokeColor: "#0b031a"
+              }
+            };
+          })
+      );
+
+      const edges = new vis.DataSet(
+        daneRelacji
+          .filter((w) => w.Od && w.Do)
+          .map((wiersz) => {
+            const relKolor = dobierzKolorRelacji(wiersz.Typ);
+            return {
+              from: wiersz.Od.trim(),
+              to: wiersz.Do.trim(),
+              kategoriaRelacji: (wiersz.Typ || "Związek").trim(),
+              opisRelacji: (wiersz.Opis || wiersz.Typ || "").trim(),
+              color: {
+                color: relKolor,
+                highlight: "#ffffff",
+                hover: "#ffffff"
+              }
+            };
+          })
+      );
+
+      const container = document.getElementById("relacje-siec");
+      const data = { nodes: nodes, edges: edges };
+
+      const options = {
+        nodes: {
+          borderWidth: 2.5,
+          borderWidthSelected: 4,
+          size: 35,
+          shadow: { enabled: true, color: "rgba(0, 0, 0, 0.85)", size: 12, x: 0, y: 0 }
+        },
+        edges: {
+          smooth: { type: "continuous" },
+          width: 2.2,
+          selectionWidth: 3.5
+        },
+        interaction: { hover: true, tooltipDelay: 100 },
+        physics: {
+          barnesHut: { gravitationalConstant: -4000, springLength: 250, springConstant: 0.04 }
+        }
+      };
+
+      relationsNetwork = new vis.Network(container, data, options);
+
+      relationsNetwork.on("click", function (params) {
+        if (params.nodes.length > 0) {
+          relationsNetwork.focus(params.nodes[0], {
+            scale: 1.2,
+            animation: { duration: 900, easingFunction: "easeInOutQuart" }
+          });
+        } else if (params.edges.length > 0) {
+          const krawedz = edges.get(params.edges[0]);
+          const nodeOd = nodes.get(krawedz.from);
+          const nodeDo = nodes.get(krawedz.to);
+          const nazwaOd = nodeOd ? nodeOd.label : krawedz.from;
+          const nazwaDo = nodeDo ? nodeDo.label : krawedz.to;
+
+          pokazPopupRelacji(nazwaOd, nazwaDo, krawedz.opisRelacji, krawedz.kategoriaRelacji, krawedz.color.color);
+        }
+      });
+
+      relationsNetwork.on("hoverEdge", function () { relationsNetwork.canvas.body.container.style.cursor = "pointer"; });
+      relationsNetwork.on("blurEdge", function () { relationsNetwork.canvas.body.container.style.cursor = "default"; });
+      relationsNetwork.on("hoverNode", function () { relationsNetwork.canvas.body.container.style.cursor = "pointer"; });
+      relationsNetwork.on("blurNode", function () { relationsNetwork.canvas.body.container.style.cursor = "default"; });
+    }
+
+    function renderAll() {
+      renderFilters();
+      if (activeView === "home") renderHome();
+      if (activeView === "timeline") renderTimeline();
+      if (activeView === "characters") renderCharactersStats();
+      if (activeView === "wishlist") {
+        renderTagBar("wishlistTagBar", WISHLIST_BASE_TAGS, activeWishlistTag, (tag) => {
+          activeWishlistTag = tag;
+          renderAll();
+        });
+        renderTaggedNotes("wishlistGrid", "wishlist", wishlistData, activeWishlistTag);
+      }
+      if (activeView === "ideas") {
+        renderTagBar("ideasTagBar", IDEAS_BASE_TAGS, activeIdeaTag, (tag) => {
+          activeIdeaTag = tag;
+          renderAll();
+        });
+        renderTaggedNotes("ideasGrid", "ideas", ideasData, activeIdeaTag);
+      }
+      if (activeView === "relations") {
+        if (!relationsInitialized) {
+          relationsInitialized = true;
+          generujSiec();
+        } else if (relationsNetwork) {
+          relationsNetwork.redraw();
+        }
+      }
+    }
+
+    async function loadOptionalNotes(url, fallbackData, statusId, label) {
+      const statusEl = document.getElementById(statusId);
+      if (!url) {
+        statusEl.textContent = `Tryb lokalny (${label}). Możesz edytować wpisy w kodzie lub podpiąć osobny link CSV.`;
+        return [...fallbackData];
+      }
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const rows = parseCSV(text).map(parseNoteRow);
+        statusEl.textContent = `Załadowano ${rows.length} pozycji z arkusza.`;
+        return rows;
+      } catch (err) {
+        statusEl.textContent = `Nie udało się pobrać arkusza (${err.message}). Wyświetlam wpisy lokalne.`;
+        return [...fallbackData];
+      }
+    }
+
     async function init() {
       const statusEl = document.getElementById("dataStatus");
 
       if (!SHEET_CSV_URL) {
         scenesData = [...SAMPLE_SCENES];
-        statusEl.textContent = "Tryb podglądu (dane przykładowe). Podmień SHEET_CSV_URL w kodzie, aby połączyć z arkuszem Google.";
-        render();
-        return;
+        statusEl.textContent = "Tryb podglądu (dane przykładowe).";
+      } else {
+        try {
+          statusEl.textContent = "Pobieranie danych z arkusza...";
+          const res = await fetch(SHEET_CSV_URL);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const csvText = await res.text();
+          const parsedRows = parseCSV(csvText);
+          scenesData = parsedRows.map(parseSceneRow);
+          statusEl.textContent = `Załadowano ${scenesData.length} scen z arkusza.`;
+        } catch (err) {
+          scenesData = [...SAMPLE_SCENES];
+          statusEl.textContent = `Nie udało się pobrać arkusza (${err.message}). Wyświetlam dane przykładowe.`;
+        }
       }
 
-      try {
-        statusEl.textContent = "Pobieranie danych z arkusza...";
-        const res = await fetch(SHEET_CSV_URL);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const csvText = await res.text();
-        const parsedRows = parseCSV(csvText);
-        scenesData = parsedRows.map(parseSceneRow);
-        statusEl.textContent = `Załadowano ${scenesData.length} scen z arkusza.`;
-      } catch (err) {
-        scenesData = [...SAMPLE_SCENES];
-        statusEl.textContent = `Nie udało się pobrać arkusza (${err.message}). Wyświetlam dane przykładowe.`;
-      }
+      wishlistData = await loadOptionalNotes(WISHLIST_CSV_URL, SAMPLE_WISHLIST, "wishlistStatus", "Lista życzeń");
+      ideasData = await loadOptionalNotes(IDEAS_CSV_URL, SAMPLE_IDEAS, "ideasStatus", "Pomysły na fabuły");
 
-      render();
+      renderAll();
     }
 
     init();
