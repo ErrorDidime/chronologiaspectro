@@ -545,7 +545,7 @@
     }
 
     .rank-col-header {
-      width: 52px;
+      width: 72px;
       flex-shrink: 0;
       font-size: 11px;
       color: var(--muted);
@@ -591,7 +591,7 @@
 
     .cutoff-overlay {
       position: absolute;
-      left: 52px;
+      left: 72px;
       right: 0;
       z-index: 8;
       pointer-events: none;
@@ -628,7 +628,7 @@
 
     .past-overlay {
       position: absolute;
-      left: 52px;
+      left: 72px;
       right: 0;
       z-index: 7;
       pointer-events: none;
@@ -665,46 +665,46 @@
       position: relative;
       display: flex;
       align-items: center;
-      min-height: 64px;
-      cursor: pointer;
       z-index: 2;
       transition: opacity 0.18s ease, background 0.14s ease;
     }
 
-    .scene-row:hover { background: rgba(167, 139, 250, 0.05); }
-    .scene-row.selected { background: rgba(124, 58, 237, 0.16); }
-    .scene-row.dimmed { opacity: 0.2; }
+    .scene-row:hover { background: rgba(167, 139, 250, 0.04); }
+    .scene-row.selected { background: rgba(124, 58, 237, 0.14); }
 
     .rank-cell {
-      width: 52px;
+      width: 72px;
       flex-shrink: 0;
       font-size: 11px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
       text-align: right;
       padding-right: 10px;
+      white-space: nowrap;
     }
 
     .tracks-row-stage {
       position: relative;
-      height: 64px;
       flex-shrink: 0;
     }
 
     .spark-svg {
       display: block;
       width: 100%;
-      height: 64px;
       overflow: visible;
     }
 
-    .spark-hit {
+    .scene-group-hit {
       cursor: pointer;
-      transition: filter 0.14s ease;
+      transition: opacity 0.18s ease, filter 0.14s ease;
     }
 
-    .spark-hit:hover {
+    .scene-group-hit:hover {
       filter: brightness(1.18);
+    }
+
+    .scene-group-hit.dimmed {
+      opacity: 0.2;
     }
 
     .hover-label {
@@ -1136,7 +1136,7 @@
       <div class="hub-card">
         <div>
           <h2>Chronologia</h2>
-          <p>Oś czasu dla naszych postaci, cobyśmy się nie pogubiły w tym kurwidołku</p>
+          <p>Oś czasu dla 8 głównych linii, iskry, gradientowe mostki, linia przeszłości #0 oraz nieprzekraczalna linia.</p>
         </div>
         <button type="button" class="hub-open-btn" data-jump="timeline">Otwórz chronologię →</button>
       </div>
@@ -1152,7 +1152,7 @@
       <div class="hub-card">
         <div>
           <h2>Lista życzeń</h2>
-          <p>Zmiany systemu, bestie, magiczne przedmioty oraz tagi dla każdej postaci.</p>
+          <p>Zmiany systemu, umiejętności, bestie, magiczne przedmioty oraz tagi dla każdej postaci.</p>
         </div>
         <button type="button" class="hub-open-btn" data-jump="wishlist">Otwórz listę życzeń →</button>
       </div>
@@ -1320,14 +1320,17 @@
       { name: "Nora", color: "#fb923c" }
     ];
 
-    const WISHLIST_BASE_TAGS = ["zmiany systemu", "bestie", "magiczne przedmioty"];
+    const WISHLIST_BASE_TAGS = ["zmiany systemu", "umiejętności", "bestie", "magiczne przedmioty"];
     const IDEAS_BASE_TAGS = ["zdarzenie", "wątek", "tło fabularne"];
 
     const SAMPLE_SCENES = [
-      { kolejnosc: 410, postacie: ["Molly"], goscie: ["Tyk"], tytul: "Audencja u Tyka?", status: "plan", opis: "", link: "" },
-      { kolejnosc: 360, postacie: ["Lou", "Eliot"], goscie: [], tytul: "Wspólna scena w trakcie", status: "w trakcie", opis: "", link: "https://example.com" },
-      { kolejnosc: 10, postacie: ["Quaxo", "Dee Dee"], goscie: [], tytul: "Quaxo rodzi się z koszmarów Dee Dee", status: "zakończona", opis: "", link: "" },
-      { kolejnosc: -10, postacie: ["Lou"], goscie: [], tytul: "Wspomnienie sprzed linii 0", status: "zakończona", opis: "", link: "" }
+      { kolejnosc: 410, baseKolejnosc: 410, kolejnoscLabel: "410", hasLetterGroup: false, postacie: ["Molly"], goscie: ["Tyk"], tytul: "Audencja u Tyka?", status: "plan", opis: "", link: "" },
+      { kolejnosc: 360, baseKolejnosc: 360, kolejnoscLabel: "360", hasLetterGroup: false, postacie: ["Lou", "Eliot"], goscie: [], tytul: "Wspólna scena w trakcie", status: "w trakcie", opis: "", link: "https://example.com" },
+      { kolejnosc: 190.02, baseKolejnosc: 190, kolejnoscLabel: "190c", hasLetterGroup: true, postacie: ["Dee Dee", "Lou", "Eliot"], goscie: [], tytul: "Trzecia scena tego samego dnia", status: "zakończona", opis: "", link: "" },
+      { kolejnosc: 190.01, baseKolejnosc: 190, kolejnoscLabel: "190b", hasLetterGroup: true, postacie: ["Dee Dee", "Lou", "Eliot"], goscie: [], tytul: "Druga scena tego samego dnia", status: "zakończona", opis: "", link: "" },
+      { kolejnosc: 190, baseKolejnosc: 190, kolejnoscLabel: "190a", hasLetterGroup: true, postacie: ["Lou", "Eliot"], goscie: [], tytul: "Pierwsza scena tego samego dnia", status: "zakończona", opis: "", link: "" },
+      { kolejnosc: 10, baseKolejnosc: 10, kolejnoscLabel: "10", hasLetterGroup: false, postacie: ["Quaxo", "Dee Dee"], goscie: [], tytul: "Quaxo rodzi się z koszmarów Dee Dee", status: "zakończona", opis: "", link: "" },
+      { kolejnosc: -10, baseKolejnosc: -10, kolejnoscLabel: "-10", hasLetterGroup: false, postacie: ["Lou"], goscie: [], tytul: "Wspomnienie sprzed linii 0", status: "zakończona", opis: "", link: "" }
     ];
 
     const SAMPLE_WISHLIST = [
@@ -1335,6 +1338,11 @@
         tytul: "Przegląd zasad i drobne poprawki mechaniki",
         tagi: ["zmiany systemu", "Molly", "Lambert"],
         opis: "Ujednolicenie kilku zapisów i ułatwienie szybkiego sprawdzania zasad w trakcie scen."
+      },
+      {
+        tytul: "Nowe zdolności i rozwój postaci",
+        tagi: ["umiejętności", "Eliot", "Nora"],
+        opis: "Pomysły na dodatkowe umiejętności, specjalizacje i rozwijanie ich w grze."
       },
       {
         tytul: "Spotkanie z nową bestią poza miastem",
@@ -1388,7 +1396,7 @@
     let activeFilter = "ALL";
     let activeWishlistTag = "ALL";
     let activeIdeaTag = "ALL";
-    let selectedSceneTitle = null;
+    let selectedSceneKey = null;
     let highlightedNoteKey = null;
     let scenesData = [];
     let wishlistData = [...SAMPLE_WISHLIST];
@@ -1433,6 +1441,10 @@
       btn.addEventListener("click", () => setView(btn.dataset.jump));
     });
 
+    function getSceneUniqueKey(scene) {
+      return `${scene.kolejnoscLabel}__${scene.tytul}`;
+    }
+
     function setView(viewName) {
       activeView = viewName;
       document.querySelectorAll(".nav-tab").forEach((t) => {
@@ -1446,9 +1458,9 @@
 
       const subtitles = {
         home: "Strona główna • Przegląd trwających fabuł i skróty do modułów",
-        timeline: "Chronologia • Najnowsze u góry • Najedź na iskrę, aby zobaczyć nazwę wydarzenia",
+        timeline: "Chronologia • Wpisy z literką łączą się ciasno • Ten sam numer na różnych osiach leży na jednej linii",
         characters: "Postacie • Liczba fabuł i wykresy kołowe wspólnych wątków",
-        wishlist: "Lista życzeń • Tagi: zmiany systemu, bestie, magiczne przedmioty i postacie",
+        wishlist: "Lista życzeń • Tagi: zmiany systemu, umiejętności, bestie, magiczne przedmioty i postacie",
         ideas: "Pomysły na fabuły • Tagi: zdarzenie, wątek, tło fabularne i postacie",
         relations: "Relacje • Interaktywna mapa powiązań i opisów relacji"
       };
@@ -1459,13 +1471,13 @@
 
     function openSceneInTimeline(scene) {
       activeFilter = "ALL";
-      selectedSceneTitle = scene.tytul;
+      selectedSceneKey = getSceneUniqueKey(scene);
       setView("timeline");
       renderDetail(scene);
 
       requestAnimationFrame(() => {
         const targetRow = Array.from(document.querySelectorAll(".scene-row"))
-          .find((r) => r.dataset.tytul === scene.tytul && Number(r.dataset.kolejnosc) === Number(scene.kolejnosc));
+          .find((r) => Number(r.dataset.baseKolejnosc) === Number(scene.baseKolejnosc));
         if (targetRow) {
           targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
         }
@@ -1508,9 +1520,91 @@
       return palette[fallbackIdx % palette.length];
     }
 
+    function getSceneTrackSpan(scene) {
+      const indices = scene.postacie
+        .map((name) => MAIN_CHARACTERS.findIndex((c) => c.name === name))
+        .filter((i) => i !== -1);
+      if (indices.length === 0) return { min: 0, max: 0 };
+      return {
+        min: Math.min(...indices),
+        max: Math.max(...indices)
+      };
+    }
+
+    function spansOverlap(spanA, spanB) {
+      return spanA.min <= spanB.max && spanB.min <= spanA.max;
+    }
+
+    // Grupuje sceny o tym samym numerze bazowym:
+    // - sceny na różnych osiach (bez kolizji) trafiają na ten sam poziom wysokości (wyrównane do 190a).
+    // - sceny z literkami na tych samych osiach (190c, 190b, 190a) mają identyczną wysokość 25px,
+    //   a odstęp od poprzedniego dnia trafia jako gapTop wyłącznie nad najwyższy wiersz grupy (190c).
+    function buildTimelineRows(sortedScenes) {
+      const rows = [];
+      let i = 0;
+
+      while (i < sortedScenes.length) {
+        const baseNum = Number(sortedScenes[i].baseKolejnosc);
+        const sameBaseGroup = [];
+        while (i < sortedScenes.length && Number(sortedScenes[i].baseKolejnosc) === baseNum) {
+          sameBaseGroup.push(sortedScenes[i]);
+          i++;
+        }
+
+        const chronoOrder = [...sameBaseGroup].sort((a, b) => a.kolejnosc - b.kolejnosc);
+        const lanesBottomUp = [];
+
+        for (const sc of chronoOrder) {
+          const scSpan = getSceneTrackSpan(sc);
+          let placedLane = null;
+          for (const lane of lanesBottomUp) {
+            const collides = lane.scenes.some((existing) => spansOverlap(getSceneTrackSpan(existing), scSpan));
+            if (!collides) {
+              placedLane = lane;
+              break;
+            }
+          }
+          if (placedLane) {
+            placedLane.scenes.push(sc);
+          } else {
+            lanesBottomUp.push({ scenes: [sc] });
+          }
+        }
+
+        const lanesTopDown = lanesBottomUp.reverse();
+        const prevRow = rows.length > 0 ? rows[rows.length - 1] : null;
+        const groupHasLetters = sameBaseGroup.some((s) => s.hasLetterGroup);
+
+        lanesTopDown.forEach((lane, laneIdx) => {
+          const isFirstInGroup = laneIdx === 0;
+          let gapTop = 0;
+
+          if (isFirstInGroup && prevRow) {
+            const diff = Math.max(0, Number(prevRow.baseKolejnosc) - baseNum);
+            if (diff > 0) {
+              gapTop = Math.round(12 + Math.min(96, Math.sqrt(Math.max(0, diff - 1)) * 14));
+            }
+          }
+
+          const height = groupHasLetters ? 25 : 44;
+
+          const uniqueLabels = Array.from(new Set(lane.scenes.map((s) => `#${s.kolejnoscLabel}`)));
+          rows.push({
+            baseKolejnosc: baseNum,
+            labelText: uniqueLabels.join(" / "),
+            scenes: lane.scenes,
+            height,
+            gapTop
+          });
+        });
+      }
+
+      return rows;
+    }
+
     function getRowTopForThreshold(rows, bodyEl, threshold) {
       for (const r of rows) {
-        const rNum = Number(r.dataset.kolejnosc);
+        const rNum = Number(r.dataset.baseKolejnosc ?? r.dataset.kolejnosc);
         if (rNum < threshold) {
           return r.offsetTop;
         }
@@ -1547,12 +1641,15 @@
     }
 
     function showHoverLabel(event, scene, extraNote) {
+      const sameDayTag = scene.hasLetterGroup ? " • ten sam dzień" : "";
       const statusText = scene.status === "plan"
         ? " • zaplanowana"
         : (scene.status === "w trakcie" ? " • w trakcie" : "");
-      const noteText = extraNote ? `${extraNote}${statusText}` : (statusText ? statusText.replace(" • ", "") : "");
+      const noteText = extraNote
+        ? `${extraNote}${sameDayTag}${statusText}`
+        : `${sameDayTag}${statusText}`.replace(/^ • /, "");
       hoverLabelEl.innerHTML = `
-        ${escapeHtml(scene.tytul)}
+        #${escapeHtml(scene.kolejnoscLabel)} — ${escapeHtml(scene.tytul)}
         ${noteText ? `<span class="hover-label-sub">${escapeHtml(noteText)}</span>` : ""}
       `;
       hoverLabelEl.classList.add("visible");
@@ -1584,8 +1681,35 @@
       return raw.split(/[,;/]+/).map((s) => s.trim()).filter(Boolean);
     }
 
+    function parseRankValue(rawRank) {
+      const rawStr = String(rawRank ?? "").trim();
+      const cleaned = rawStr.replace(",", ".");
+      const match = cleaned.match(/^(-?\d+(?:\.\d+)?)\s*([a-zA-Z]+)$/);
+
+      if (match) {
+        const base = Number(match[1]);
+        const suffix = match[2].toLowerCase();
+        const letterIdx = Math.max(0, suffix.charCodeAt(0) - "a".charCodeAt(0));
+        return {
+          sortValue: Number.isFinite(base) ? base + (letterIdx + 1) * 0.01 : 0,
+          baseValue: Number.isFinite(base) ? base : 0,
+          label: rawStr,
+          hasLetterGroup: true
+        };
+      }
+
+      const num = Number(cleaned);
+      const safeNum = Number.isFinite(num) ? num : 0;
+      return {
+        sortValue: safeNum,
+        baseValue: safeNum,
+        label: rawStr || String(safeNum),
+        hasLetterGroup: false
+      };
+    }
+
     function parseSceneRow(rowObj) {
-      const rankNum = Number(String(rowObj.kolejnosc ?? "").replace(",", "."));
+      const rankInfo = parseRankValue(rowObj.kolejnosc);
       const rawChars = [...splitNames(rowObj.postacie), ...splitNames(rowObj.uczestnicy)];
       const explicitGuests = splitNames(rowObj.goscie || rowObj.inne || rowObj.poboczne);
 
@@ -1599,7 +1723,10 @@
       }
 
       return {
-        kolejnosc: Number.isFinite(rankNum) ? rankNum : 0,
+        kolejnosc: rankInfo.sortValue,
+        baseKolejnosc: rankInfo.baseValue,
+        kolejnoscLabel: rankInfo.label,
+        hasLetterGroup: rankInfo.hasLetterGroup,
         postacie: Array.from(mainSet),
         goscie: Array.from(guestSet),
         tytul: (rowObj.tytul || rowObj.nazwa || "Bez tytułu").trim(),
@@ -1867,8 +1994,9 @@
         <h2>${escapeHtml(scene.tytul)}</h2>
         <div class="detail-row">
           <span class="detail-label">Pozycja na osi</span>
-          #${scene.kolejnosc} • ${escapeHtml(formatStatusLabel(scene.status))}
-          ${scene.kolejnosc < PAST_CUTOFF ? `<br><span class="detail-empty">Poniżej linii przeszłości (#${PAST_CUTOFF})</span>` : ""}
+          #${escapeHtml(scene.kolejnoscLabel)} • ${escapeHtml(formatStatusLabel(scene.status))}
+          ${scene.hasLetterGroup ? `<br><span class="detail-empty">Ten sam dzień (grupa #${scene.baseKolejnosc})</span>` : ""}
+          ${scene.baseKolejnosc < PAST_CUTOFF ? `<br><span class="detail-empty">Poniżej linii przeszłości (#${PAST_CUTOFF})</span>` : ""}
         </div>
         <div class="detail-row">
           <span class="detail-label">Uczestnicy</span>
@@ -1930,7 +2058,7 @@
           itemEl.className = "mini-item";
           itemEl.innerHTML = `
             <div class="mini-item-main">
-              <div><strong>#${s.kolejnosc}</strong> — ${escapeHtml(s.tytul)}</div>
+              <div><strong>#${escapeHtml(s.kolejnoscLabel)}</strong> — ${escapeHtml(s.tytul)}</div>
               <div class="mini-item-meta">${escapeHtml([...s.postacie, ...s.goscie].join(", ") || "Bez uczestników")}</div>
             </div>
           `;
@@ -2122,9 +2250,7 @@
     function renderTimeline() {
       const trackSpacing = 76;
       const stageWidth = 34 + MAIN_CHARACTERS.length * trackSpacing;
-      const rankColWidth = 52;
-      const rowHeight = 64;
-      const cy = rowHeight / 2;
+      const rankColWidth = 72;
 
       const headersStage = document.getElementById("tracksHeadersStage");
       headersStage.style.width = `${stageWidth}px`;
@@ -2155,30 +2281,32 @@
       });
 
       const sorted = [...scenesData].sort((a, b) => b.kolejnosc - a.kolejnosc);
+      const timelineRows = buildTimelineRows(sorted);
       const isPlanned = (s) => s.status === "plan";
       const isInProgress = (s) => s.status === "w trakcie";
 
-      sorted.forEach((scene, idx) => {
-        const matchesFilter = activeFilter === "ALL" || scene.postacie.includes(activeFilter);
-        const isSelected = selectedSceneTitle === scene.tytul;
+      timelineRows.forEach((rowInfo, rowIdx) => {
+        const rowHeight = rowInfo.height;
+        const cy = rowHeight / 2;
+
+        const hasSelectedScene = rowInfo.scenes.some((sc) => getSceneUniqueKey(sc) === selectedSceneKey);
 
         const row = document.createElement("div");
-        row.className = `scene-row ${!matchesFilter ? "dimmed" : ""} ${isSelected ? "selected" : ""}`;
-        row.dataset.kolejnosc = String(scene.kolejnosc);
-        row.dataset.tytul = scene.tytul;
-        row.onclick = () => {
-          selectedSceneTitle = scene.tytul;
-          renderTimeline();
-          renderDetail(scene);
-        };
+        row.className = `scene-row ${hasSelectedScene ? "selected" : ""}`;
+        row.style.height = `${rowHeight}px`;
+        if (rowInfo.gapTop > 0) {
+          row.style.marginTop = `${rowInfo.gapTop}px`;
+        }
+        row.dataset.baseKolejnosc = String(rowInfo.baseKolejnosc);
 
         const rankCell = document.createElement("div");
         rankCell.className = "rank-cell";
-        rankCell.textContent = `#${scene.kolejnosc}`;
+        rankCell.textContent = rowInfo.labelText;
 
         const rowStage = document.createElement("div");
         rowStage.className = "tracks-row-stage";
         rowStage.style.width = `${stageWidth}px`;
+        rowStage.style.height = `${rowHeight}px`;
 
         const svg = createSvgEl("svg", {
           class: "spark-svg",
@@ -2189,131 +2317,150 @@
         const defs = createSvgEl("defs");
         svg.appendChild(defs);
 
-        const anchorTrackIndices = scene.postacie
-          .map((name) => MAIN_CHARACTERS.findIndex((c) => c.name === name))
-          .filter((i) => i !== -1);
-
-        const hasGuests = scene.goscie.length > 0;
-        const guestAnchorIdx = anchorTrackIndices.length > 0 ? anchorTrackIndices[0] : 0;
-
-        const nodesToDraw = [];
-
-        anchorTrackIndices.forEach((tIdx) => {
-          const isGuestInteraction = hasGuests && tIdx === guestAnchorIdx;
-          const char = MAIN_CHARACTERS[tIdx];
-          nodesToDraw.push({
-            trackIdx: tIdx,
-            x: getTrackX(tIdx, trackSpacing),
-            color: char.color,
-            neonColor: lightenHex(char.color, 0.58),
-            isGuest: isGuestInteraction,
-            hoverNote: isGuestInteraction
-              ? `${scene.goscie.join(", ")} (przy ${char.name})`
-              : char.name
+        rowInfo.scenes.forEach((scene, scIdx) => {
+          const matchesFilter = activeFilter === "ALL" || scene.postacie.includes(activeFilter);
+          const groupEl = createSvgEl("g", {
+            class: `scene-group-hit ${!matchesFilter ? "dimmed" : ""}`
           });
-        });
 
-        if (anchorTrackIndices.length === 0 && hasGuests) {
-          const char = MAIN_CHARACTERS[guestAnchorIdx];
-          nodesToDraw.push({
-            trackIdx: guestAnchorIdx,
-            x: getTrackX(guestAnchorIdx, trackSpacing),
-            color: char.color,
-            neonColor: lightenHex(char.color, 0.58),
-            isGuest: true,
-            hoverNote: scene.goscie.join(", ")
+          groupEl.addEventListener("click", (e) => {
+            e.stopPropagation();
+            selectedSceneKey = getSceneUniqueKey(scene);
+            renderTimeline();
+            renderDetail(scene);
           });
-        }
 
-        const inProgress = isInProgress(scene);
+          const anchorTrackIndices = scene.postacie
+            .map((name) => MAIN_CHARACTERS.findIndex((c) => c.name === name))
+            .filter((i) => i !== -1);
 
-        if (nodesToDraw.length >= 2) {
-          const sortedNodes = [...nodesToDraw].sort((a, b) => a.x - b.x);
-          for (let i = 0; i < sortedNodes.length - 1; i++) {
-            const leftNode = sortedNodes[i];
-            const rightNode = sortedNodes[i + 1];
-            const gradId = `grad-${idx}-${i}`;
-            const neonGradId = `neon-grad-${idx}-${i}`;
-            const glowFilterId = `bridge-glow-${idx}-${i}`;
+          const hasGuests = scene.goscie.length > 0;
+          const guestAnchorIdx = anchorTrackIndices.length > 0 ? anchorTrackIndices[0] : 0;
 
-            const grad = createSvgEl("linearGradient", {
-              id: gradId,
-              x1: "0%",
-              y1: "0%",
-              x2: "100%",
-              y2: "0%"
+          const nodesToDraw = [];
+
+          anchorTrackIndices.forEach((tIdx) => {
+            const isGuestInteraction = hasGuests && tIdx === guestAnchorIdx;
+            const char = MAIN_CHARACTERS[tIdx];
+            nodesToDraw.push({
+              trackIdx: tIdx,
+              x: getTrackX(tIdx, trackSpacing),
+              color: char.color,
+              neonColor: lightenHex(char.color, 0.58),
+              isGuest: isGuestInteraction,
+              hoverNote: isGuestInteraction
+                ? `${scene.goscie.join(", ")} (przy ${char.name})`
+                : char.name
             });
-            grad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": leftNode.color }));
-            grad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": rightNode.color }));
-            defs.appendChild(grad);
+          });
 
-            const neonGrad = createSvgEl("linearGradient", {
-              id: neonGradId,
-              x1: "0%",
-              y1: "0%",
-              x2: "100%",
-              y2: "0%"
+          if (anchorTrackIndices.length === 0 && hasGuests) {
+            const char = MAIN_CHARACTERS[guestAnchorIdx];
+            nodesToDraw.push({
+              trackIdx: guestAnchorIdx,
+              x: getTrackX(guestAnchorIdx, trackSpacing),
+              color: char.color,
+              neonColor: lightenHex(char.color, 0.58),
+              isGuest: true,
+              hoverNote: scene.goscie.join(", ")
             });
-            neonGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": leftNode.neonColor }));
-            neonGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": rightNode.neonColor }));
-            defs.appendChild(neonGrad);
+          }
+
+          const inProgress = isInProgress(scene);
+
+          if (nodesToDraw.length >= 2) {
+            const sortedNodes = [...nodesToDraw].sort((a, b) => a.x - b.x);
+            for (let i = 0; i < sortedNodes.length - 1; i++) {
+              const leftNode = sortedNodes[i];
+              const rightNode = sortedNodes[i + 1];
+              const gradId = `grad-${rowIdx}-${scIdx}-${i}`;
+              const neonGradId = `neon-grad-${rowIdx}-${scIdx}-${i}`;
+              const glowFilterId = `bridge-glow-${rowIdx}-${scIdx}-${i}`;
+
+              const grad = createSvgEl("linearGradient", {
+                id: gradId,
+                x1: "0%",
+                y1: "0%",
+                x2: "100%",
+                y2: "0%"
+              });
+              grad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": leftNode.color }));
+              grad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": rightNode.color }));
+              defs.appendChild(grad);
+
+              const neonGrad = createSvgEl("linearGradient", {
+                id: neonGradId,
+                x1: "0%",
+                y1: "0%",
+                x2: "100%",
+                y2: "0%"
+              });
+              neonGrad.appendChild(createSvgEl("stop", { offset: "0%", "stop-color": leftNode.neonColor }));
+              neonGrad.appendChild(createSvgEl("stop", { offset: "100%", "stop-color": rightNode.neonColor }));
+              defs.appendChild(neonGrad);
+
+              if (inProgress) {
+                createNeonGlowFilter(defs, glowFilterId, leftNode.neonColor);
+              }
+
+              const edgeHalfH = isPlanned(scene) ? 1.8 : 2.6;
+              const midHalfH = isPlanned(scene) ? 0.9 : 1.2;
+              const bridgePath = createSparkBridgePath(
+                leftNode.x,
+                rightNode.x,
+                cy,
+                edgeHalfH,
+                midHalfH
+              );
+
+              const bridgeEl = createSvgEl("path", {
+                d: bridgePath,
+                fill: isPlanned(scene) ? "none" : (inProgress ? `url(#${neonGradId})` : `url(#${gradId})`),
+                stroke: isPlanned(scene)
+                  ? `url(#${gradId})`
+                  : (inProgress ? `url(#${neonGradId})` : "none"),
+                "stroke-width": isPlanned(scene)
+                  ? String(SPARK_STROKE_WIDTH * 0.75)
+                  : (inProgress ? "1.2" : "0"),
+                filter: inProgress ? `url(#${glowFilterId})` : "none",
+                opacity: "0.95"
+              });
+              bridgeEl.addEventListener("mouseenter", (e) => showHoverLabel(e, scene, ""));
+              bridgeEl.addEventListener("mousemove", moveHoverLabel);
+              bridgeEl.addEventListener("mouseleave", hideHoverLabel);
+              groupEl.appendChild(bridgeEl);
+            }
+          }
+
+          nodesToDraw.forEach((n, nIdx) => {
+            const armX = n.isGuest ? 8.5 : 13;
+            const armY = n.isGuest ? 10.5 : 15;
+            const waist = n.isGuest ? 1.7 : 2.5;
+            const sparkD = createSparkPath(n.x, cy, armX, armY, waist);
+            const nodeGlowId = `node-glow-${rowIdx}-${scIdx}-${nIdx}`;
 
             if (inProgress) {
-              createNeonGlowFilter(defs, glowFilterId, leftNode.neonColor);
+              createNeonGlowFilter(defs, nodeGlowId, n.neonColor);
             }
 
-            const edgeHalfH = isPlanned(scene) ? 1.8 : 2.6;
-            const midHalfH = isPlanned(scene) ? 0.9 : 1.2;
-            const bridgePath = createSparkBridgePath(
-              leftNode.x,
-              rightNode.x,
-              cy,
-              edgeHalfH,
-              midHalfH
-            );
-
-            const bridgeEl = createSvgEl("path", {
-              d: bridgePath,
-              fill: isPlanned(scene) ? "none" : (inProgress ? `url(#${neonGradId})` : `url(#${gradId})`),
-              stroke: isPlanned(scene)
-                ? `url(#${gradId})`
-                : (inProgress ? `url(#${neonGradId})` : "none"),
+            const sparkEl = createSvgEl("path", {
+              class: "spark-hit",
+              d: sparkD,
+              fill: isPlanned(scene) ? "#110626" : (inProgress ? n.neonColor : n.color),
+              stroke: inProgress ? n.neonColor : n.color,
               "stroke-width": isPlanned(scene)
-                ? String(SPARK_STROKE_WIDTH * 0.75)
-                : (inProgress ? "1.2" : "0"),
-              filter: inProgress ? `url(#${glowFilterId})` : "none",
-              opacity: "0.95"
+                ? String(SPARK_STROKE_WIDTH)
+                : (inProgress ? "1.6" : "0.7"),
+              filter: inProgress ? `url(#${nodeGlowId})` : "none"
             });
-            svg.appendChild(bridgeEl);
-          }
-        }
 
-        nodesToDraw.forEach((n, nIdx) => {
-          const armX = n.isGuest ? 8.5 : 13;
-          const armY = n.isGuest ? 10.5 : 15;
-          const waist = n.isGuest ? 1.7 : 2.5;
-          const sparkD = createSparkPath(n.x, cy, armX, armY, waist);
-          const nodeGlowId = `node-glow-${idx}-${nIdx}`;
-
-          if (inProgress) {
-            createNeonGlowFilter(defs, nodeGlowId, n.neonColor);
-          }
-
-          const sparkEl = createSvgEl("path", {
-            class: "spark-hit",
-            d: sparkD,
-            fill: isPlanned(scene) ? "#110626" : (inProgress ? n.neonColor : n.color),
-            stroke: inProgress ? n.neonColor : n.color,
-            "stroke-width": isPlanned(scene)
-              ? String(SPARK_STROKE_WIDTH)
-              : (inProgress ? "1.6" : "0.7"),
-            filter: inProgress ? `url(#${nodeGlowId})` : "none"
+            sparkEl.addEventListener("mouseenter", (e) => showHoverLabel(e, scene, n.hoverNote));
+            sparkEl.addEventListener("mousemove", moveHoverLabel);
+            sparkEl.addEventListener("mouseleave", hideHoverLabel);
+            groupEl.appendChild(sparkEl);
           });
 
-          sparkEl.addEventListener("mouseenter", (e) => showHoverLabel(e, scene, n.hoverNote));
-          sparkEl.addEventListener("mousemove", moveHoverLabel);
-          sparkEl.addEventListener("mouseleave", hideHoverLabel);
-          svg.appendChild(sparkEl);
+          svg.appendChild(groupEl);
         });
 
         rowStage.appendChild(svg);
