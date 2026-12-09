@@ -1307,7 +1307,20 @@
         border-radius: 999px;
       }
 
-      /* Zakładka Relacje (Vis.js + modal) */
+      /* Zakładka Relacje — 2/3 graf okręgowy + 1/3 panel opisów relacji wybranej postaci */
+      .relations-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+
+      @media (max-width: 980px) {
+        .relations-workspace {
+          grid-template-columns: 1fr;
+        }
+      }
+
       .relations-shell {
         width: 100%;
         position: relative;
@@ -1335,17 +1348,73 @@
         letter-spacing: 0.6px;
       }
 
+      .relations-toolbar {
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+        padding: 10px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .relations-slider-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .relations-slider-group label {
+        font-weight: 700;
+        color: var(--text);
+        white-space: nowrap;
+      }
+
+      .relations-slider-group input[type="range"] {
+        width: 150px;
+        accent-color: #a78bfa;
+        cursor: pointer;
+      }
+
+      .relations-slider-val {
+        min-width: 52px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: #e9d5ff;
+        font-weight: 700;
+      }
+
+      .small-action-btn {
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        color: var(--text);
+        padding: 5px 11px;
+        border-radius: 7px;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: border-color 0.14s ease, transform 0.12s ease;
+      }
+
+      .small-action-btn:hover {
+        border-color: #d8b4fe;
+        transform: translateY(-1px);
+      }
+
       .relations-legend {
         position: absolute;
-        bottom: 18px;
-        left: 18px;
+        bottom: 42px;
+        left: 14px;
         background: rgba(11, 3, 26, 0.9);
         backdrop-filter: blur(8px);
-        padding: 14px;
+        padding: 12px 14px;
         border: 1px solid var(--line);
         border-radius: 10px;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 11px;
+        font-size: 10.5px;
         z-index: 10;
         pointer-events: none;
       }
@@ -1364,26 +1433,26 @@
 
       .relations-legend-title {
         color: var(--text);
-        margin-bottom: 8px;
+        margin-bottom: 6px;
         font-weight: 700;
         border-bottom: 1px solid var(--line);
-        padding-bottom: 5px;
+        padding-bottom: 4px;
       }
 
       .relations-legend-item {
-        margin-bottom: 4px;
+        margin-bottom: 3px;
       }
 
       .relations-legend-npc {
-        margin-top: 8px;
+        margin-top: 6px;
         color: #ff8a00;
         border-top: 1px solid var(--line);
-        padding-top: 5px;
+        padding-top: 4px;
       }
 
       #relacje-siec {
         width: 100%;
-        height: 680px;
+        height: 660px;
         background: var(--bg-deep);
       }
 
@@ -1403,6 +1472,123 @@
 
       .relations-credit a:hover {
         text-decoration: underline;
+      }
+
+      /* Prawy panel 1/3 w zakładce Relacje */
+      .relations-side-panel {
+        position: sticky;
+        top: 114px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-height: calc(100vh - 134px);
+        overflow-y: auto;
+      }
+
+      @media (max-width: 980px) {
+        .relations-side-panel {
+          position: static;
+          max-height: none;
+        }
+      }
+
+      .relations-side-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .relations-side-header h3 {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      .relations-char-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .rel-char-tag {
+        border: 1px solid var(--line);
+        background: var(--bg-deep);
+        color: var(--text);
+        padding: 4px 9px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+      }
+
+      .rel-char-tag:hover {
+        border-color: #7c3aed;
+        transform: translateY(-1px);
+      }
+
+      .rel-char-tag.active {
+        background: var(--panel-2);
+        border-color: #d8b4fe;
+        box-shadow: 0 0 12px rgba(192, 132, 252, 0.35);
+      }
+
+      .relations-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .relation-entry-card {
+        background: var(--bg-deep);
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--rel-color, #a78bfa);
+        border-radius: 10px;
+        padding: 11px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .relation-entry-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .relation-entry-target {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .relation-entry-badge {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: var(--panel);
+        color: var(--rel-color, #d8b4fe);
+        border: 1px solid color-mix(in srgb, var(--rel-color, #a78bfa) 45%, transparent);
+      }
+
+      .relation-entry-desc {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--text);
+        line-height: 1.5;
+        white-space: pre-line;
       }
 
       div.vis-tooltip {
@@ -1644,8 +1830,8 @@
           <div>
             <h2>Relacje</h2>
             <p>
-              Interaktywna mapa powiązań między postaciami oraz opisami
-              konkretnych relacji po kliknięciu linii.
+              Interaktywna mapa powiązań w okręgu oraz przegląd wszystkich
+              relacji wybranej postaci.
             </p>
           </div>
           <button type="button" class="hub-open-btn" data-jump="relations">
@@ -1760,61 +1946,100 @@
       <div class="notes-grid" id="ideasGrid"></div>
     </section>
 
-    <!-- 6. RELACJE -->
+    <!-- 6. RELACJE (2/3 GRAF W OKRĘGU + 1/3 LISTA RELACJI POSTACI) -->
     <section class="view-section" id="view-relations">
-      <div class="relations-shell">
-        <div class="relations-header">
-          <h2>MAPA POWIĄZAŃ</h2>
-          <div class="sub" id="relationsStatus">
-            Kliknij linię między postaciami, aby otworzyć opis relacji • Kliknij
-            awatar, aby przybliżyć
+      <div class="relations-workspace">
+        <div class="relations-shell">
+          <div class="relations-header">
+            <h2>MAPA POWIĄZAŃ</h2>
+            <div class="sub" id="relationsStatus">
+              Kliknij awatar postaci lub linię między postaciami
+            </div>
+          </div>
+
+          <div class="relations-toolbar">
+            <div class="relations-slider-group">
+              <label for="circleRadiusSlider">Promień okręgu:</label>
+              <input
+                type="range"
+                id="circleRadiusSlider"
+                min="220"
+                max="620"
+                step="10"
+                value="340"
+              />
+              <span class="relations-slider-val" id="circleRadiusValue">340 px</span>
+            </div>
+            <button type="button" class="small-action-btn" id="resetRelationsLayoutBtn">
+              Wyśrodkuj okrąg
+            </button>
+          </div>
+
+          <div id="relacje-siec"></div>
+
+          <div class="relations-legend">
+            <div class="relations-legend-title">// LEGENDA RELACJI</div>
+            <div class="relations-legend-item" style="color: #ff3ec9;">
+              ✦ Romans / Zauroczenie
+            </div>
+            <div class="relations-legend-item" style="color: #b026ff;">
+              ✦ Obsesja / Rywalizacja
+            </div>
+            <div class="relations-legend-item" style="color: #00f7ff;">
+              ✦ Przyjaźń / Zaufanie
+            </div>
+            <div class="relations-legend-item" style="color: #b6c2d1;">
+              ✦ Rodzina / Krew
+            </div>
+            <div class="relations-legend-item" style="color: #39ff14;">
+              ✦ Mentor / Opieka
+            </div>
+            <div class="relations-legend-item" style="color: #ffd700;">
+              ✦ Dług / Kontrakt
+            </div>
+            <div class="relations-legend-item" style="color: #34A8AA;">
+              ✦ Praca / Sojusz
+            </div>
+            <div class="relations-legend-item" style="color: #7b68ee;">
+              ✦ Informator / Znajomość
+            </div>
+            <div class="relations-legend-item" style="color: #ff3b5c;">
+              ✦ Wrogowie / Ex
+            </div>
+            <div style="color: #ff8a00;">✦ Skomplikowane</div>
+            <div class="relations-legend-npc">Pomarańczowa ramka = NPC</div>
+          </div>
+
+          <div class="relations-credit">
+            Graf relacji:
+            <a
+              href="https://pastebin.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              >made by Nancy</a
+            >
           </div>
         </div>
 
-        <div id="relacje-siec"></div>
-
-        <div class="relations-legend">
-          <div class="relations-legend-title">// LEGENDA RELACJI</div>
-          <div class="relations-legend-item" style="color: #ff3ec9;">
-            ✦ Romans / Zauroczenie
+        <aside class="relations-side-panel" id="relationsSidePanel">
+          <div class="relations-side-header">
+            <h3 id="relationsSideTitle">Relacje postaci</h3>
+            <button
+              type="button"
+              class="small-action-btn"
+              id="clearRelationCharBtn"
+              style="display: none;"
+            >
+              Pokaż wszystkich
+            </button>
           </div>
-          <div class="relations-legend-item" style="color: #b026ff;">
-            ✦ Obsesja / Rywalizacja
+          <div class="relations-char-tags" id="relationsCharTags"></div>
+          <div class="relations-list" id="relationsSideList">
+            <p class="detail-empty">
+              Kliknij awatar postaci na grafie lub wybierz jej tag powyżej, aby zobaczyć opis wszystkich jej relacji.
+            </p>
           </div>
-          <div class="relations-legend-item" style="color: #00f7ff;">
-            ✦ Przyjaźń / Zaufanie
-          </div>
-          <div class="relations-legend-item" style="color: #b6c2d1;">
-            ✦ Rodzina / Krew
-          </div>
-          <div class="relations-legend-item" style="color: #39ff14;">
-            ✦ Mentor / Opieka
-          </div>
-          <div class="relations-legend-item" style="color: #ffd700;">
-            ✦ Dług / Kontrakt
-          </div>
-          <div class="relations-legend-item" style="color: #34A8AA;">
-            ✦ Praca / Sojusz
-          </div>
-          <div class="relations-legend-item" style="color: #7b68ee;">
-            ✦ Informator / Znajomość
-          </div>
-          <div class="relations-legend-item" style="color: #ff3b5c;">
-            ✦ Wrogowie / Ex
-          </div>
-          <div style="color: #ff8a00;">✦ Skomplikowane</div>
-          <div class="relations-legend-npc">Pomarańczowa ramka = NPC</div>
-        </div>
-
-        <div class="relations-credit">
-          Graf relacji:
-          <a
-            href="https://pastebin.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            >made by Nancy</a
-          >
-        </div>
+        </aside>
       </div>
     </section>
 
@@ -1843,7 +2068,7 @@
       <div id="craftContent"></div>
     </section>
 
-    <!-- POPUP RELACJI -->
+    <!-- POPUP RELACJI (PO KLIKNIĘCIU KONKRETNEJ LINII) -->
     <div id="rpg-popup" role="dialog" aria-modal="true">
       <div class="rpg-popup-card">
         <div id="rpg-popup-title">Postać A ✦ Postać B</div>
@@ -1892,7 +2117,7 @@
         }
       ];
 
-      // Katalog Eliksirów (tagi robocze do doprecyzowania)
+      // Katalog Eliksirów
       const ALCHEMY_LEVEL_FILTERS = ["Podstawowe", "Zaawansowane", "Mistrzowskie", "Arcymistrzowskie"];
       const ALCHEMY_TYPE_FILTERS = [
         "Narzędzia",
@@ -2324,7 +2549,7 @@
         }
       ];
 
-      // Katalog Formuł (receptury traktowane analogicznie do narzędzi/stacji + kategorie wyłuskane z opisów)
+      // Katalog Formuł
       const FORMULA_LEVEL_FILTERS = ["Podstawowe", "Zaawansowane", "Mistrzowskie", "Arcymistrzowskie"];
       const FORMULA_TYPE_FILTERS = [
         "Receptury",
@@ -2885,7 +3110,15 @@
         ownedEntries: [...FALLBACK_CRAFT_STATE.ownedEntries]
       };
       let cutoffValue = Number.isFinite(DEFAULT_CUTOFF) ? DEFAULT_CUTOFF : null;
+
+      // Stan zakładki Relacje
+      let circleRadius = 340;
       let relationsNetwork = null;
+      let relationsNodesDataSet = null;
+      let relationsEdgesDataSet = null;
+      let rawRelationsNodes = [];
+      let rawRelationsEdges = [];
+      let selectedRelationCharId = null;
       let relationsInitialized = false;
 
       const hoverLabelEl = document.getElementById("hoverLabel");
@@ -4604,21 +4837,21 @@
       }
 
       // =========================================================
-      // ZAKŁADKA RELACJE (VIS.JS)
+      // ZAKŁADKA RELACJE — OKRĄG + PANEL 1/3 PO WYBORZE POSTACI
       // =========================================================
       function dobierzKolorRelacji(typ) {
         if (!typ) return "#888888";
-        const t = typ.toLowerCase();
+        const t = typ.toLowerCase().trim();
 
-        if (t.includes("romans") || t.includes("miłość") || t.includes("zauroczenie")) return "#ff3ec9";
+        if (t.includes("romans") || t.includes("miłość") || t.includes("milosc") || t.includes("zauroczenie")) return "#ff3ec9";
         if (t.includes("obsesja") || t.includes("rywal")) return "#b026ff";
-        if (t.includes("przyjaźń") || t.includes("zaufanie")) return "#00f7ff";
+        if (t.includes("przyjaźń") || t.includes("przyjazn") || t.includes("zaufanie")) return "#00f7ff";
         if (t.includes("rodzina") || t.includes("siostra") || t.includes("brat") || t.includes("krew")) return "#b6c2d1";
-        if (t.includes("mentor") || t.includes("uczeń") || t.includes("opieka")) return "#39ff14";
-        if (t.includes("kontrakt") || t.includes("dług") || t.includes("szantaż")) return "#ffd700";
-        if (t.includes("praca") || t.includes("sojusz") || t.includes("współprac")) return "#34A8AA";
+        if (t.includes("mentor") || t.includes("uczeń") || t.includes("uczen") || t.includes("opieka")) return "#39ff14";
+        if (t.includes("kontrakt") || t.includes("dług") || t.includes("dlug") || t.includes("szantaż") || t.includes("szantaz")) return "#ffd700";
+        if (t.includes("praca") || t.includes("sojusz") || t.includes("współprac") || t.includes("wspolprac")) return "#34A8AA";
         if (t.includes("informator") || t.includes("znajom")) return "#7b68ee";
-        if (t.includes("ex") || t.includes("wróg") || t.includes("nienawiść")) return "#ff3b5c";
+        if (t.includes("ex") || t.includes("wróg") || t.includes("wrog") || t.includes("nienawi")) return "#ff3b5c";
         if (t.includes("skomplikowane")) return "#ff8a00";
 
         return "#888888";
@@ -4669,111 +4902,358 @@
         return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
       }
 
-      async function generujSiec() {
-        const statusEl = document.getElementById("relationsStatus");
-        let danePostaci = [];
-        let daneRelacji = [];
+      function getCircleNodeCoords(index, totalCount, radius) {
+        if (totalCount <= 1) return { x: 0, y: 0 };
+        const angle = -Math.PI / 2 + (2 * Math.PI * index) / totalCount;
+        return {
+          x: Math.round(radius * Math.cos(angle)),
+          y: Math.round(radius * Math.sin(angle))
+        };
+      }
 
-        if (RELATIONS_NODES_CSV_URL.includes("TUTAJ_WKLEJ_LINK") || RELATIONS_EDGES_CSV_URL.includes("TUTAJ_WKLEJ_LINK")) {
-          danePostaci = [...SAMPLE_RELATIONS_NODES];
-          daneRelacji = [...SAMPLE_RELATIONS_EDGES];
-          statusEl.textContent = "Tryb podglądu • Podmień RELATIONS_NODES_CSV_URL i RELATIONS_EDGES_CSV_URL w kodzie na swoje linki CSV.";
-        } else {
-          statusEl.textContent = "Pobieranie mapy relacji z arkusza...";
-          danePostaci = await pobierzCSVVis(RELATIONS_NODES_CSV_URL);
-          daneRelacji = await pobierzCSVVis(RELATIONS_EDGES_CSV_URL);
-          statusEl.textContent = `Załadowano ${danePostaci.length} postaci i ${daneRelacji.length} relacji • Kliknij linię, aby otworzyć opis`;
+      function applyCircleLayoutPositions(radius) {
+        if (!relationsNetwork || !relationsNodesDataSet) return;
+        const validNodes = rawRelationsNodes.filter((w) => w.ID && w.Imie);
+        const total = validNodes.length;
+        const updates = validNodes.map((w, idx) => {
+          const pos = getCircleNodeCoords(idx, total, radius);
+          return {
+            id: w.ID.trim(),
+            x: pos.x,
+            y: pos.y
+          };
+        });
+        relationsNodesDataSet.update(updates);
+        relationsNetwork.fit({ animation: { duration: 350, easingFunction: "easeInOutQuad" } });
+      }
+
+      function updateRelationsHighlight(charId) {
+        if (!relationsNodesDataSet || !relationsEdgesDataSet) return;
+
+        const validNodes = rawRelationsNodes.filter((w) => w.ID && w.Imie);
+        const allEdges = relationsEdgesDataSet.get();
+
+        if (!charId) {
+          relationsNodesDataSet.update(
+            validNodes.map((w) => {
+              const isNPC = w.Rodzaj && w.Rodzaj.trim().toUpperCase() === "NPC";
+              const charColor = characterColorMap.get(String(w.Imie).trim().toLowerCase());
+              const baseBorder = isNPC ? "#ff8a00" : (charColor || "#d8b4fe");
+              return {
+                id: w.ID.trim(),
+                opacity: 1,
+                borderWidth: 2.5,
+                color: {
+                  border: baseBorder,
+                  background: "#170a33",
+                  highlight: { border: isNPC ? "#ff3b5c" : "#ffffff", background: "#1e0e42" },
+                  hover: { border: isNPC ? "#ff3b5c" : "#ffffff" }
+                }
+              };
+            })
+          );
+
+          relationsEdgesDataSet.update(
+            allEdges.map((edge) => ({
+              id: edge.id,
+              width: 2.2,
+              opacity: 1,
+              color: {
+                color: edge.baseColor,
+                highlight: edge.baseColor,
+                hover: edge.baseColor
+              }
+            }))
+          );
+          return;
         }
 
-        const nodes = new vis.DataSet(
-          danePostaci
-            .filter((w) => w.ID && w.Imie)
-            .map((wiersz) => {
-              const isNPC = wiersz.Rodzaj && wiersz.Rodzaj.trim().toUpperCase() === "NPC";
-              const charColor = characterColorMap.get(String(wiersz.Imie).trim().toLowerCase());
-              const ramkaWezla = isNPC ? "#ff8a00" : (charColor || "#d8b4fe");
-              const ramkaHover = isNPC ? "#ff3b5c" : "#ffffff";
-              const imgUrl = (wiersz.Zdjecie || "").trim() || createPlaceholderAvatar(wiersz.Imie, ramkaWezla);
+        const connectedNodeIds = new Set([charId]);
+        allEdges.forEach((edge) => {
+          if (edge.from === charId || edge.to === charId) {
+            connectedNodeIds.add(edge.from);
+            connectedNodeIds.add(edge.to);
+          }
+        });
 
-              return {
-                id: wiersz.ID.trim(),
-                label: wiersz.Imie.trim(),
-                shape: "circularImage",
-                image: imgUrl,
-                title: isNPC ? "NPC" : undefined,
-                color: {
-                  border: ramkaWezla,
-                  background: "#170a33",
-                  highlight: { border: ramkaHover, background: "#1e0e42" },
-                  hover: { border: ramkaHover }
-                },
-                font: {
-                  color: ramkaWezla,
-                  face: "Inter, sans-serif",
-                  size: 14,
-                  strokeWidth: 3,
-                  strokeColor: "#0b031a"
-                }
-              };
-            })
+        relationsNodesDataSet.update(
+          validNodes.map((w) => {
+            const nid = w.ID.trim();
+            const isSelected = nid === charId;
+            const isConnected = connectedNodeIds.has(nid);
+            const isNPC = w.Rodzaj && w.Rodzaj.trim().toUpperCase() === "NPC";
+            const charColor = characterColorMap.get(String(w.Imie).trim().toLowerCase());
+            const baseBorder = isNPC ? "#ff8a00" : (charColor || "#d8b4fe");
+
+            return {
+              id: nid,
+              opacity: isConnected ? 1 : 0.24,
+              borderWidth: isSelected ? 4.5 : 2.5,
+              color: {
+                border: isSelected ? "#ffffff" : baseBorder,
+                background: "#170a33"
+              }
+            };
+          })
         );
 
-        const edges = new vis.DataSet(
-          daneRelacji
-            .filter((w) => w.Od && w.Do)
-            .map((wiersz) => {
-              const relKolor = dobierzKolorRelacji(wiersz.Typ);
-              return {
-                from: wiersz.Od.trim(),
-                to: wiersz.Do.trim(),
-                kategoriaRelacji: (wiersz.Typ || "Związek").trim(),
-                opisRelacji: (wiersz.Opis || wiersz.Typ || "").trim(),
-                color: {
-                  color: relKolor,
-                  highlight: "#ffffff",
-                  hover: "#ffffff"
+        relationsEdgesDataSet.update(
+          allEdges.map((edge) => {
+            const isRelated = edge.from === charId || edge.to === charId;
+            return {
+              id: edge.id,
+              width: isRelated ? 2.2 : 1.1,
+              opacity: isRelated ? 1 : 0.16,
+              color: {
+                color: isRelated ? edge.baseColor : "rgba(164, 150, 201, 0.16)",
+                highlight: isRelated ? edge.baseColor : "rgba(164, 150, 201, 0.16)",
+                hover: isRelated ? edge.baseColor : "rgba(164, 150, 201, 0.16)"
+              }
+            };
+          })
+        );
+      }
+
+      function renderRelationsSidePanel() {
+        const tagsContainer = document.getElementById("relationsCharTags");
+        const listContainer = document.getElementById("relationsSideList");
+        const titleEl = document.getElementById("relationsSideTitle");
+        const clearBtn = document.getElementById("clearRelationCharBtn");
+
+        const validNodes = rawRelationsNodes.filter((w) => w.ID && w.Imie);
+        const nodeNameById = new Map(validNodes.map((w) => [w.ID.trim(), w.Imie.trim()]));
+
+        tagsContainer.innerHTML = validNodes.map((w) => {
+          const nid = w.ID.trim();
+          const name = w.Imie.trim();
+          const isNPC = w.Rodzaj && w.Rodzaj.trim().toUpperCase() === "NPC";
+          const charColor = isNPC
+            ? "#ff8a00"
+            : (characterColorMap.get(name.toLowerCase()) || "#d8b4fe");
+          const isActive = selectedRelationCharId === nid;
+
+          return `
+            <button
+              type="button"
+              class="rel-char-tag ${isActive ? "active" : ""}"
+              data-rel-char-id="${escapeAttr(nid)}"
+            >
+              ${createColorSparkBadge(charColor, 10)}
+              <span>${escapeHtml(name)}</span>
+            </button>
+          `;
+        }).join("");
+
+        tagsContainer.querySelectorAll("[data-rel-char-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const clickedId = btn.dataset.relCharId;
+            selectRelationCharacter(selectedRelationCharId === clickedId ? null : clickedId);
+          });
+        });
+
+        if (clearBtn) {
+          clearBtn.style.display = selectedRelationCharId ? "inline-block" : "none";
+          clearBtn.onclick = () => selectRelationCharacter(null);
+        }
+
+        if (!selectedRelationCharId) {
+          titleEl.textContent = "Relacje postaci";
+          listContainer.innerHTML = `
+            <p class="detail-empty">
+              Kliknij awatar postaci na grafie lub wybierz jej tag powyżej, aby wyświetlić opis wszystkich jej relacji.
+            </p>
+          `;
+          return;
+        }
+
+        const selectedName = nodeNameById.get(selectedRelationCharId) || selectedRelationCharId;
+        titleEl.textContent = `Relacje: ${selectedName}`;
+
+        const matchingEdges = rawRelationsEdges.filter((w) => {
+          const fromId = (w.Od || "").trim();
+          const toId = (w.Do || "").trim();
+          return fromId === selectedRelationCharId || toId === selectedRelationCharId;
+        });
+
+        if (matchingEdges.length === 0) {
+          listContainer.innerHTML = `<p class="detail-empty">Brak wpisanych relacji dla tej postaci.</p>`;
+          return;
+        }
+
+        listContainer.innerHTML = matchingEdges.map((w) => {
+          const fromId = (w.Od || "").trim();
+          const toId = (w.Do || "").trim();
+          const isOutgoing = fromId === selectedRelationCharId;
+          const otherId = isOutgoing ? toId : fromId;
+          const otherName = nodeNameById.get(otherId) || otherId;
+          const directionLabel = isOutgoing
+            ? `${selectedName} → ${otherName}`
+            : `${otherName} → ${selectedName}`;
+          const typ = (w.Typ || "Związek").trim();
+          const opis = (w.Opis || typ || "Brak opisu relacji.").trim();
+          const color = dobierzKolorRelacji(typ);
+
+          return `
+            <article class="relation-entry-card" style="--rel-color:${escapeAttr(color)}">
+              <div class="relation-entry-top">
+                <span class="relation-entry-target">${escapeHtml(directionLabel)}</span>
+                <span class="relation-entry-badge">${escapeHtml(typ)}</span>
+              </div>
+              <p class="relation-entry-desc">${escapeHtml(opis)}</p>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function selectRelationCharacter(charId) {
+        selectedRelationCharId = charId;
+        updateRelationsHighlight(charId);
+        renderRelationsSidePanel();
+      }
+
+      async function generujSiec() {
+        const statusEl = document.getElementById("relationsStatus");
+
+        if (RELATIONS_NODES_CSV_URL.includes("TUTAJ_WKLEJ_LINK") || RELATIONS_EDGES_CSV_URL.includes("TUTAJ_WKLEJ_LINK")) {
+          rawRelationsNodes = [...SAMPLE_RELATIONS_NODES];
+          rawRelationsEdges = [...SAMPLE_RELATIONS_EDGES];
+          statusEl.textContent = "Tryb podglądu • Układ w okręgu";
+        } else {
+          statusEl.textContent = "Pobieranie mapy relacji z arkusza...";
+          rawRelationsNodes = await pobierzCSVVis(RELATIONS_NODES_CSV_URL);
+          rawRelationsEdges = await pobierzCSVVis(RELATIONS_EDGES_CSV_URL);
+          statusEl.textContent = `Załadowano ${rawRelationsNodes.length} postaci i ${rawRelationsEdges.length} relacji • Kliknij awatar lub tag po prawej`;
+        }
+
+        const validNodes = rawRelationsNodes.filter((w) => w.ID && w.Imie);
+        const totalNodes = validNodes.length;
+
+        relationsNodesDataSet = new vis.DataSet(
+          validNodes.map((wiersz, idx) => {
+            const isNPC = wiersz.Rodzaj && wiersz.Rodzaj.trim().toUpperCase() === "NPC";
+            const charColor = characterColorMap.get(String(wiersz.Imie).trim().toLowerCase());
+            const ramkaWezla = isNPC ? "#ff8a00" : (charColor || "#d8b4fe");
+            const ramkaHover = isNPC ? "#ff3b5c" : "#ffffff";
+            const imgUrl = (wiersz.Zdjecie || "").trim() || createPlaceholderAvatar(wiersz.Imie, ramkaWezla);
+            const coords = getCircleNodeCoords(idx, totalNodes, circleRadius);
+
+            return {
+              id: wiersz.ID.trim(),
+              label: wiersz.Imie.trim(),
+              x: coords.x,
+              y: coords.y,
+              shape: "circularImage",
+              image: imgUrl,
+              title: isNPC ? "NPC" : undefined,
+              color: {
+                border: ramkaWezla,
+                background: "#170a33",
+                highlight: { border: ramkaHover, background: "#1e0e42" },
+                hover: { border: ramkaHover }
+              },
+              font: {
+                color: ramkaWezla,
+                face: "Inter, sans-serif",
+                size: 14,
+                strokeWidth: 3,
+                strokeColor: "#0b031a"
+              }
+            };
+          })
+        );
+
+        // Wykrywamy relacje dwukierunkowe (A->B i B->A), aby lekko rozsunąć łuki wewnątrz koła
+        const pairCounts = new Map();
+        const validEdges = rawRelationsEdges.filter((w) => w.Od && w.Do);
+        validEdges.forEach((w) => {
+          const a = w.Od.trim();
+          const b = w.Do.trim();
+          const key = [a, b].sort().join("__");
+          pairCounts.set(key, (pairCounts.get(key) || 0) + 1);
+        });
+
+        const pairSeen = new Map();
+        relationsEdgesDataSet = new vis.DataSet(
+          validEdges.map((wiersz, idx) => {
+            const fromId = wiersz.Od.trim();
+            const toId = wiersz.Do.trim();
+            const key = [fromId, toId].sort().join("__");
+            const seenIdx = pairSeen.get(key) || 0;
+            pairSeen.set(key, seenIdx + 1);
+
+            const hasPair = (pairCounts.get(key) || 0) > 1;
+            const smoothConfig = hasPair
+              ? {
+                  enabled: true,
+                  type: seenIdx % 2 === 0 ? "curvedCW" : "curvedCCW",
+                  roundness: 0.16
                 }
-              };
-            })
+              : {
+                  enabled: true,
+                  type: "curvedCW",
+                  roundness: 0.05
+                };
+
+            const relKolor = dobierzKolorRelacji(wiersz.Typ);
+            return {
+              id: `edge_${idx}`,
+              from: fromId,
+              to: toId,
+              baseColor: relKolor,
+              kategoriaRelacji: (wiersz.Typ || "Związek").trim(),
+              opisRelacji: (wiersz.Opis || wiersz.Typ || "").trim(),
+              smooth: smoothConfig,
+              opacity: 1,
+              color: {
+                color: relKolor,
+                highlight: relKolor,
+                hover: relKolor
+              }
+            };
+          })
         );
 
         const container = document.getElementById("relacje-siec");
-        const data = { nodes: nodes, edges: edges };
+        const data = { nodes: relationsNodesDataSet, edges: relationsEdgesDataSet };
 
         const options = {
           nodes: {
             borderWidth: 2.5,
-            borderWidthSelected: 4,
-            size: 35,
+            borderWidthSelected: 4.5,
+            size: 32,
             shadow: { enabled: true, color: "rgba(0, 0, 0, 0.85)", size: 12, x: 0, y: 0 }
           },
           edges: {
-            smooth: { type: "continuous" },
             width: 2.2,
             selectionWidth: 3.5
           },
-          interaction: { hover: true, tooltipDelay: 100 },
+          interaction: {
+            hover: true,
+            tooltipDelay: 100,
+            dragNodes: true
+          },
           physics: {
-            barnesHut: { gravitationalConstant: -4000, springLength: 250, springConstant: 0.04 }
+            enabled: false
           }
         };
 
         relationsNetwork = new vis.Network(container, data, options);
+        relationsNetwork.fit({ animation: false });
 
         relationsNetwork.on("click", function (params) {
           if (params.nodes.length > 0) {
-            relationsNetwork.focus(params.nodes[0], {
-              scale: 1.2,
-              animation: { duration: 900, easingFunction: "easeInOutQuart" }
-            });
+            const clickedNodeId = params.nodes[0];
+            selectRelationCharacter(selectedRelationCharId === clickedNodeId ? null : clickedNodeId);
           } else if (params.edges.length > 0) {
-            const krawedz = edges.get(params.edges[0]);
-            const nodeOd = nodes.get(krawedz.from);
-            const nodeDo = nodes.get(krawedz.to);
+            const krawedz = relationsEdgesDataSet.get(params.edges[0]);
+            const nodeOd = relationsNodesDataSet.get(krawedz.from);
+            const nodeDo = relationsNodesDataSet.get(krawedz.to);
             const nazwaOd = nodeOd ? nodeOd.label : krawedz.from;
             const nazwaDo = nodeDo ? nodeDo.label : krawedz.to;
 
-            pokazPopupRelacji(nazwaOd, nazwaDo, krawedz.opisRelacji, krawedz.kategoriaRelacji, krawedz.color.color);
+            pokazPopupRelacji(nazwaOd, nazwaDo, krawedz.opisRelacji, krawedz.kategoriaRelacji, krawedz.baseColor);
+          } else {
+            selectRelationCharacter(null);
           }
         });
 
@@ -4781,6 +5261,29 @@
         relationsNetwork.on("blurEdge", function () { relationsNetwork.canvas.body.container.style.cursor = "default"; });
         relationsNetwork.on("hoverNode", function () { relationsNetwork.canvas.body.container.style.cursor = "pointer"; });
         relationsNetwork.on("blurNode", function () { relationsNetwork.canvas.body.container.style.cursor = "default"; });
+
+        const sliderEl = document.getElementById("circleRadiusSlider");
+        const sliderValEl = document.getElementById("circleRadiusValue");
+        const resetBtnEl = document.getElementById("resetRelationsLayoutBtn");
+
+        if (sliderEl && sliderValEl) {
+          sliderEl.value = String(circleRadius);
+          sliderValEl.textContent = `${circleRadius} px`;
+
+          sliderEl.oninput = () => {
+            circleRadius = Number(sliderEl.value) || 340;
+            sliderValEl.textContent = `${circleRadius} px`;
+            applyCircleLayoutPositions(circleRadius);
+          };
+        }
+
+        if (resetBtnEl) {
+          resetBtnEl.onclick = () => {
+            applyCircleLayoutPositions(circleRadius);
+          };
+        }
+
+        renderRelationsSidePanel();
       }
 
       function renderAll() {
@@ -4808,6 +5311,7 @@
             generujSiec();
           } else if (relationsNetwork) {
             relationsNetwork.redraw();
+            relationsNetwork.fit({ animation: false });
           }
         }
         if (activeView === "craft") {
