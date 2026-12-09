@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Płońmy Razem</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 Q18.5 13.5 30 16 Q18.5 18.5 16 30 Q13.5 18.5 2 16 Q13.5 13.5 16 2 Z' fill='%23d8b4fe' stroke='%23a855f7' stroke-width='1.5'/%3E%3C/svg%3E"
+    />
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
     <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
     <style>
@@ -195,11 +201,17 @@
       .filter-btn:hover { border-color: #5b21b6; transform: translateY(-1px); }
       .filter-btn.active { border-color: #d8b4fe; background: var(--panel-2); }
 
-      .dot-swatch {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        display: inline-block;
+      .spark-badge-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        line-height: 1;
+      }
+
+      .spark-badge-icon svg {
+        display: block;
+        overflow: visible;
       }
 
       .legend-bar {
@@ -551,13 +563,6 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-      }
-
-      .pie-legend-swatch {
-        width: 9px;
-        height: 9px;
-        border-radius: 3px;
-        flex-shrink: 0;
       }
 
       .partner-list {
@@ -968,7 +973,7 @@
         white-space: pre-line;
       }
 
-      /* Zakładka Rzemiosło */
+      /* Zakładka Rzemiosło + Eliksiry + Formuły */
       .craft-hero-bar {
         display: flex;
         flex-wrap: wrap;
@@ -1142,6 +1147,21 @@
         color: #d8b4fe;
       }
 
+      .craft-item-link {
+        all: unset;
+        cursor: pointer;
+        color: var(--text);
+        text-decoration: underline;
+        text-decoration-color: rgba(216, 180, 254, 0.45);
+        text-underline-offset: 3px;
+        transition: color 0.14s ease, text-decoration-color 0.14s ease;
+      }
+
+      .craft-item-link:hover {
+        color: #f3e8ff;
+        text-decoration-color: #d8b4fe;
+      }
+
       .craft-afford-box {
         background: rgba(124, 58, 237, 0.1);
         border: 1px dashed rgba(167, 139, 250, 0.45);
@@ -1154,6 +1174,137 @@
 
       .craft-afford-box strong {
         color: #d8b4fe;
+      }
+
+      .alchemy-filter-panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .alchemy-filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .alchemy-filter-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #d8b4fe;
+        min-width: 68px;
+      }
+
+      .alchemy-search-input {
+        flex: 1;
+        min-width: 220px;
+        background: var(--bg-deep);
+        color: var(--text);
+        border: 1px solid #3b1d7a;
+        border-radius: 8px;
+        padding: 6px 11px;
+        font-size: 12.5px;
+      }
+
+      .alchemy-search-input::placeholder {
+        color: var(--muted);
+      }
+
+      .alchemy-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      @media (max-width: 1020px) {
+        .alchemy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      @media (max-width: 680px) {
+        .alchemy-grid { grid-template-columns: 1fr; }
+      }
+
+      .alchemy-card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 15px 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        font-family: "Lato", Inter, sans-serif;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+      }
+
+      .alchemy-card.highlight-flash {
+        border-color: #d8b4fe;
+        background: var(--panel-2);
+        box-shadow: 0 0 22px rgba(192, 132, 252, 0.48);
+      }
+
+      .alchemy-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .alchemy-card-name {
+        margin: 0;
+        font-size: 15.5px;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .alchemy-card-sub {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .alchemy-card-body {
+        font-size: 12.5px;
+        color: var(--text);
+      }
+
+      .alchemy-card-body p {
+        margin: 0 0 7px;
+      }
+
+      .alchemy-card-body p:last-child {
+        margin-bottom: 0;
+      }
+
+      .alchemy-special-tag {
+        color: #f9a8d4;
+        font-weight: 700;
+      }
+
+      .alchemy-card-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+      }
+
+      .alchemy-cost-badge {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #e9d5ff;
+        background: var(--bg-deep);
+        border: 1px solid #6d28d9;
+        padding: 3px 10px;
+        border-radius: 999px;
       }
 
       /* Zakładka Relacje (Vis.js + modal) */
@@ -1392,7 +1543,7 @@
             <a
               class="sheet-edit-btn"
               id="sheetEditBtn"
-              href="https://docs.google.com/spreadsheets/d/1aHNU0UhnCye1hSi0YENi8uXadKLOUjM5obtQuOz8u_Y/edit?usp=sharing"
+              href="https://docs.google.com/spreadsheets/d/1aHNU0UhnCye1hSi0YENi8uXadKLOUjM5obtQuOz8u_Y/edit"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -1409,7 +1560,7 @@
         <div class="legend-bar" id="timelineBar" style="display: none;">
           <div class="legend">
             <span class="legend-item"
-              ><span class="dot-swatch" style="background:#e9d5ff"></span>
+              ><span class="legend-small" style="background:#e9d5ff"></span>
               Zakończona</span
             >
             <span class="legend-item"
@@ -1507,7 +1658,7 @@
             <h2>Rzemiosło</h2>
             <p>
               Punkty składników, energia magiczna, wyliczenie na co stać
-              rzemieślników oraz eliksiry i receptury.
+              rzemieślników oraz zakładki Eliksiry i Formuły.
             </p>
           </div>
           <button type="button" class="hub-open-btn" data-jump="craft">
@@ -1683,8 +1834,8 @@
           <button type="button" class="craft-subtab" data-craft-subtab="potions">
             Eliksiry
           </button>
-          <button type="button" class="craft-subtab" data-craft-subtab="recipes">
-            Receptury
+          <button type="button" class="craft-subtab" data-craft-subtab="formulas">
+            Formuły
           </button>
         </div>
       </div>
@@ -1738,6 +1889,802 @@
           title: "Zaklinacze i ich warsztat (Lou, Dee Dee i Eliot)",
           url: "https://spectrofobia.forumpolish.com/t925-zaklinacze-i-ich-warsztat#13565",
           characters: ["Dee Dee", "Eliot", "Lou"]
+        }
+      ];
+
+      // Katalog Eliksirów (tagi robocze do doprecyzowania)
+      const ALCHEMY_LEVEL_FILTERS = ["Podstawowe", "Zaawansowane", "Mistrzowskie", "Arcymistrzowskie"];
+      const ALCHEMY_TYPE_FILTERS = [
+        "Narzędzia",
+        "Lecznicze i regeneracja",
+        "Ochronne",
+        "Bojowe",
+        "Trucizny i osłabienie",
+        "Antymagiczne",
+        "Umysł i iluzje",
+        "Użytkowe i przemiana",
+        "Składnik specjalny"
+      ];
+
+      const ALCHEMY_CATALOG = [
+        {
+          name: "Moździerz",
+          subtitle: "Podstawowe • Narzędzie alchemiczne",
+          level: "Podstawowe",
+          types: ["Narzędzia"],
+          details: [
+            { label: "Opis", text: "Naczynie z tłuczkiem do ręcznego rozdrabniania i ucierania rozmaitych substancji." },
+            { label: "Wymagania", text: "Jego posiadanie jest konieczne do wytwarzania eliksirów (w tym trucizn) z przepisów podstawowych." }
+          ],
+          cost: "Koszt: 2 Punkty Składników"
+        },
+        {
+          name: "Plasterek w Płynie",
+          subtitle: "Podstawowe • Eliksir",
+          level: "Podstawowe",
+          types: ["Lecznicze i regeneracja"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Pojedyncza dawka rzadkiego, bladozielonego płynu o lekko miętowym posmaku." },
+            { label: "Działanie", text: "W ciągu 1 posta leczy zadrapania, oparzenia czy inne niezbyt poważne rany oraz działa jako całodzienny środek przeciwbólowy o średnio silnym działaniu. Efekt można kumulować. Nie uleczy jednak złamanej kości, a nadużywanie prowadzi do otumanienia i uodpornienia na eliksir." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Nalewka Miniaturyzacyjna",
+          subtitle: "Podstawowe • Eliksir",
+          level: "Podstawowe",
+          types: ["Użytkowe i przemiana"],
+          details: [
+            { label: "Właściwości fizyczne", text: "O krwistoczerwonym kolorze, smaku i konsystencji czerwonego wina." },
+            { label: "Działanie", text: "Po wypiciu całej butelki postać może skurczyć się o 75%, jeden łyk pomniejszy o 25% z pierwotnego wzrostu. Zawartość: 3 łyki. Czas działania: 7 postów." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Eliksir Rozrostu",
+          subtitle: "Podstawowe • Eliksir",
+          level: "Podstawowe",
+          types: ["Użytkowe i przemiana"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Przeźroczysta i lekko żółtawa, w smaku i zapachu przypomina białe wino z posmakiem kasztanów." },
+            { label: "Działanie", text: "Po wypiciu całej butelki postać może urosnąć o 75%, jeden łyk powiększy ją o 25% z pierwotnego wzrostu. Zawartość: 3 łyki. Czas działania: 7 postów." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Skrzelosok",
+          subtitle: "Podstawowe • Eliksir",
+          level: "Podstawowe",
+          types: ["Użytkowe i przemiana"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Płyn o zapachu morskich alg, kolor oliwkowy." },
+            { label: "Działanie", text: "Po wypiciu przez 6 postów sprawia, że użytkownik może oddychać pod wodą." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Eliksir brokatowego oddechu",
+          subtitle: "Podstawowe • Eliksir",
+          level: "Podstawowe",
+          types: ["Użytkowe i przemiana"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Rzadka ciecz delikatnej barwy malinowej z połyskującymi wielobarwnymi drobinami." },
+            { label: "Działanie", text: "Po wypiciu eliksiru postać jest w stanie zionąć przezroczystą mgiełką wypełnioną błyszczącymi drobinkami, które osiadają na wszystkim, czego dotkną. Iskierki znikają samoczynnie po 3 postach. Jedno zionięcie = jeden eliksir." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Jednooki Jack",
+          subtitle: "Podstawowe • Trucizna",
+          level: "Podstawowe",
+          types: ["Trucizny i osłabienie"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Gęsta, oleista ciecz o ostrym aromacie taniego grogu i bursztynowym kolorze, cierpka w smaku." },
+            { label: "Działanie", text: "Po wypiciu lub kontakcie z otwartą raną powoduje przez 2 posty zaburzenia widzenia. Postać może utracić wzrok na jedno oko, może mieć ograniczone pole widzenia do 2 metrów lub wizję postaci ograniczać mogą uciążliwe mroczki." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Nalewka Krętonoga",
+          subtitle: "Podstawowe • Trucizna",
+          level: "Podstawowe",
+          types: ["Trucizny i osłabienie"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Ciecz o błękitnej barwie i ostrym, kwaśnym zapachu alkoholu i smaku niedojrzałych jagód. Dobrze rozpuszcza się w tłuszczach." },
+            { label: "Działanie", text: "Po wypiciu lub kontakcie z otwartą raną przez 2 posty powoduje zaburzenia równowagi; postać może mieć problemy by ustać na nogach oraz kręci się jej w głowie." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Łamacz szeptów",
+          subtitle: "Podstawowe • Trucizna",
+          level: "Podstawowe",
+          types: ["Trucizny i osłabienie"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Klarowna ciecz o fioletowej barwie i intensywnym chemicznym zapachu, widoczne czarne drobiny unoszące się w płynie. Dobrze rozpuszcza się w tłuszczach." },
+            { label: "Działanie", text: "Po wypiciu przez 2 posty powoduje zaburzenia słuchu; postać może mieć problemy w dosłyszeniu i rozumieniu wypowiedzianych do niej słów, może nie wychwytywać dźwięków otoczenia." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Magiokradź",
+          subtitle: "Podstawowe • Trucizna",
+          level: "Podstawowe",
+          types: ["Antymagiczne"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Gęsta, oleista ciecz w kolorze zgniłej zieleni, w substancji widoczne fosforyzujące metaliczne opiłki; wydziela woń zgniłych jabłek i bardzo podobnie smakuje. Dobrze przywiera do przedmiotów." },
+            { label: "Działanie", text: "Po wypiciu bądź kontakcie z otwartą raną wydłuża czas odpoczynku po użyciu mocy o jeden post." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Wściekły Pies",
+          subtitle: "Podstawowe • Trucizna",
+          level: "Podstawowe",
+          types: ["Trucizny i osłabienie"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Gęsty i mętny syrop o różowawym odcieniu, posiada nieprzyjemny zapach przypominający mokrą sierść, w smaku słabo wyczuwalny." },
+            { label: "Działanie", text: "Wypicie tej trucizny wzmaga torsje, które skutkują utratą połowy sił postaci przez cały następny post." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Esencja Trwogi",
+          subtitle: "Podstawowe • Trucizna / Granat",
+          level: "Podstawowe",
+          types: ["Bojowe", "Umysł i iluzje"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Biały proszek mieniący się tęczowo w słońcu, bezwonny, o smaku waty cukrowej; dobrze rozpuszcza się zarówno w wodzie, jak i tłuszczach, ale można również wykonać z niego granaty, które po rzuceniu rozpylają halucynogenną chmurę." },
+            { label: "Działanie", text: "Po wypiciu, kontakcie z otwartą raną bądź wdychaniu postać zaczyna odczuwać silny strach przed każdą osobą, obiektem czy zjawiskiem, na którym aktualnie skupia uwagę. Lęk jest tak silny, że może powodować nieracjonalne działania ze strony postaci. Działa przez 2 posty." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Palnik",
+          subtitle: "Zaawansowane • Narzędzie alchemiczne",
+          level: "Zaawansowane",
+          types: ["Narzędzia"],
+          details: [
+            { label: "Opis", text: "Urządzenie do wytwarzania płomienia. Jego posiadanie jest konieczne do wytwarzania eliksirów (w tym trucizn) z przepisów zaawansowanych." },
+            { label: "Wymagania", text: "Jego zakupienie wymaga wytworzenia przynajmniej dwóch eliksirów podstawowych." }
+          ],
+          cost: "Koszt: 4 Punkty Składników"
+        },
+        {
+          name: "Wywar Kenczadisa",
+          subtitle: "Zaawansowane • Eliksir",
+          level: "Zaawansowane",
+          types: ["Ochronne"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Ciemnofioletowy, o konsystencji rzadkiego kisielu, bardzo kwaśny w smaku i o lekkiej woni ziemi po deszczu." },
+            { label: "Działanie", text: "Po wypiciu powoduje, że skóra osoby, która zażyła wywar staje się twardsza i zapewnia ochronę przed większością ataków przez 2 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Eliksir Nie-Ma-linowy",
+          subtitle: "Zaawansowane • Eliksir",
+          level: "Zaawansowane",
+          types: ["Użytkowe i przemiana"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Brak smaku, zapachu, jest przezroczysty i bardzo lekki, żeby sprawdzić, czy jest w butelce, należy nią potrząsnąć." },
+            { label: "Działanie", text: "Po wypiciu postać staje się niewidzialna przez 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Eliksir Cielisty",
+          subtitle: "Zaawansowane • Eliksir",
+          level: "Zaawansowane",
+          types: ["Użytkowe i przemiana"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Różowy z połyskującymi drobinami, w konsystencji rzadkiej zawiesiny, smakuje i pachnie jak wata cukrowa." },
+            { label: "Działanie", text: "Przez 5 postów postać przybiera wygląd osoby, której fragment (np. włos czy krew) był jednym ze składników eliksiru (głos się nie zmienia)." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Eliksir ognistego pancerza",
+          subtitle: "Zaawansowane • Eliksir",
+          level: "Zaawansowane",
+          types: ["Ochronne"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Klarowna ciecz o karmazynowej barwie, zapach siarki." },
+            { label: "Działanie", text: "Po wypiciu przez 3 posty sprawia, że ciało nie podlega procesowi spalania i staje się niewrażliwe na wysokie temperatury. Użytkownika spowija czerwona, ognista mgiełka, która jest ciepła w dotyku." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Eliksir mroźnego pancerza",
+          subtitle: "Zaawansowane • Eliksir",
+          level: "Zaawansowane",
+          types: ["Ochronne"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Bezwonny eliksir o opalizującej fioletowej barwie i delikatnym słonym posmaku." },
+            { label: "Działanie", text: "Po wypiciu przez 3 posty sprawia, że ciało staje się niewrażliwe na ujemne temperatury i ataki zamrażające. Użytkownika spowija biała, zimna mgiełka." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Eliksir ognistego oddechu",
+          subtitle: "Zaawansowane • Eliksir",
+          level: "Zaawansowane",
+          types: ["Bojowe"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Gęsty eliksir o błękitnej barwie i ostrym zapachu siarki." },
+            { label: "Działanie", text: "Po wypiciu eliksiru postać jest w stanie zionąć ogniem. Jedno zionięcie = jeden eliksir." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Eliksir mroźnego oddechu",
+          subtitle: "Zaawansowane • Eliksir",
+          level: "Zaawansowane",
+          types: ["Bojowe"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Gęsty eliksir o błękitnej barwie i ostrym zapachu siarki." },
+            { label: "Działanie", text: "Po wypiciu eliksiru postać jest w stanie zionąć zamrażającą mgiełką, która unosi się przez 1 post. W wypadku żywych istot mroźny oddech jest w stanie wyłącznie je ochłodzić, a nie zamrozić. Jedno zionięcie = jeden eliksir." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Nalewka połykacza mieczy",
+          subtitle: "Zaawansowane • Eliksir",
+          level: "Zaawansowane",
+          types: ["Ochronne"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Srebrzystobiała nalewka z grafitowymi opiłkami, o ostrym zapachu alkoholu i smaku cytryny." },
+            { label: "Działanie", text: "Po wypiciu nalewki przez 3 posty postać jest w stanie zamienić standardową, niemagiczną broń taką jak miecze, włócznie, pociski, strzały czy bełty i tym podobne w niewielkie srebrzystobiałe motylki. Konieczny jest kontakt broni ze skórą osoby, która wypiła tę nalewkę." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Wężowe Oko",
+          subtitle: "Zaawansowane • Trucizna",
+          level: "Zaawansowane",
+          types: ["Trucizny i osłabienie"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Gęsta, lepka substancja o jasnozielonej, opalizującej barwie i ostrym zapachu zgniłych owoców, w smaku gorzka jak piołun." },
+            { label: "Działanie", text: "Po kontakcie z otwartą raną powoduje paraliż danej kończyny na 3 posty; po wypiciu powoduje wyłącznie torsje przez taką samą ilość postów." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Koncentrat oślepiający",
+          subtitle: "Zaawansowane • Trucizna",
+          level: "Zaawansowane",
+          types: ["Trucizny i osłabienie"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Lepka substancja o konsystencji mazi w barwie seledynowej, silnym zapachu jodu i smaku soli." },
+            { label: "Działanie", text: "Po wypiciu lub kontakcie z otwartą raną powoduje ślepotę postaci przez 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Stara Lou",
+          subtitle: "Zaawansowane • Trucizna",
+          level: "Zaawansowane",
+          types: ["Trucizny i osłabienie"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Żółta, galaretowata substancja dobrze rozpuszczająca się w alkoholach i wodzie, wyczuwalnym zapachu amoniaku i smaku pomarańczy." },
+            { label: "Działanie", text: "Po wypiciu lub kontakcie z otwartą raną powoduje głuchotę postaci przez 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Miazmaty",
+          subtitle: "Zaawansowane • Trucizna / Granat",
+          level: "Zaawansowane",
+          types: ["Bojowe", "Umysł i iluzje"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Metaliczny proszek o barwie srebrzystobiałej, wydziela z siebie zapach lilii, bez smaku; dobrze rozpuszcza się zarówno w wodzie, jak i w tłuszczach, ale można również wykonać z niego granaty, które po rzuceniu rozpylają halucynogenną chmurę." },
+            { label: "Działanie", text: "Po wypiciu, kontakcie z otwartą raną bądź wdychaniu powoduje wystąpienie bardzo realistycznych halucynacji przez 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Serum dekoncentracji",
+          subtitle: "Zaawansowane • Trucizna",
+          level: "Zaawansowane",
+          types: ["Antymagiczne"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Oleista ciecz o czarnej barwie z widocznymi białymi opiłkami i ostrym, chemicznym zapachu, w smaku podobna do czekolady." },
+            { label: "Działanie", text: "Po wypiciu lub kontakcie z otwartą raną powoduje problemy koncentracji postaci w związku z czym skraca się czas działania mocy o jeden post." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Niekłamczyk",
+          subtitle: "Zaawansowane • Eliksir",
+          level: "Zaawansowane",
+          types: ["Umysł i iluzje"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Klarowna, niemal bezbarwna ciecz o czerwonym odcieniu, smaku dojrzałych wiśni i zapachu róży. Dobrze rozpuszcza się w tłuszczach." },
+            { label: "Działanie", text: "Po wypiciu lub kontakcie z otwartą raną powoduje, że postać przez 3 posty nie może skłamać i może mówić wyłącznie prawdę." }
+          ],
+          cost: "Koszt: 10 Punktów Składników"
+        },
+        {
+          name: "Alembik",
+          subtitle: "Mistrzowskie • Narzędzie alchemiczne",
+          level: "Mistrzowskie",
+          types: ["Narzędzia"],
+          details: [
+            { label: "Opis", text: "Szklane lub metalowe naczynie służące do destylacji. Jego posiadanie jest konieczne do wytwarzania eliksirów (w tym trucizn) z przepisów mistrzowskich." },
+            { label: "Wymagania", text: "Jego zakupienie wymaga wytworzenia przynajmniej sześciu eliksirów zaawansowanych." }
+          ],
+          cost: "Koszt: 6 Punktów Składników"
+        },
+        {
+          name: "Eliksir Leczo",
+          subtitle: "Mistrzowskie • Eliksir",
+          level: "Mistrzowskie",
+          types: ["Lecznicze i regeneracja", "Składnik specjalny"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Zielona ciecz pachnąca odrzucającą mieszanką czosnku, miodu, cytryny i gorzkiej herbaty – nie czarujmy się, smakuje tak samo okropnie, jak pachnie." },
+            { label: "Działanie", text: "Po wypiciu pozwala na niemal błyskawiczne zasklepienie się nawet głębokich ran czy zneutralizowanie działania naturalnych toksyn/trucizn. Nagła regeneracja tkanek może jednak wywołać dodatkowy krótkotrwały ból." },
+            { label: "Składnik specjalny", text: "aptrawa" }
+          ],
+          cost: "Koszt: 20 Punktów Składników"
+        },
+        {
+          name: "Koncentrat przenikalności",
+          subtitle: "Mistrzowskie • Eliksir",
+          level: "Mistrzowskie",
+          types: ["Użytkowe i przemiana", "Składnik specjalny"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Bezbarwny płyn w którym unoszą się połyskliwe drobinki. Przyjemnie słodki w smaku, posiada intensywną woń alkoholu." },
+            { label: "Działanie", text: "Eliksir sprawia, że ciało staje się niematerialne przez 2 posty. Użytkownik nie może zadecydować, że w danym momencie stanie się niematerialny, a eliksir działa od razu po wypiciu." },
+            { label: "Składnik specjalny", text: "krew Divarda zebrana w blasku pełni księżyca" }
+          ],
+          cost: "Koszt: 20 Punktów Składników"
+        },
+        {
+          name: "Ekomleko",
+          subtitle: "Mistrzowskie • Eliksir",
+          level: "Mistrzowskie",
+          types: ["Bojowe", "Składnik specjalny"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Biały, gęsty płyn o mleczno-brzoskwiniowym smaku i słodkiej woni." },
+            { label: "Działanie", text: "Eliksir sprawia, że ciało użytkownika przez 3 posty porasta bluszcz, który może być wykorzystywany do walki." },
+            { label: "Składnik specjalny", text: "mleko malikrów" }
+          ],
+          cost: "Koszt: 20 Punktów Składników"
+        },
+        {
+          name: "Pocałunek Meduzy",
+          subtitle: "Mistrzowskie • Trucizna",
+          level: "Mistrzowskie",
+          types: ["Trucizny i osłabienie", "Składnik specjalny"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Brunatna ciecz w której widoczna jest ciemnobrązowa zawiesina, bezwonna, w smaku bardzo pikantna, niemalże paląca." },
+            { label: "Działanie", text: "Powoduje paraliż całego ciała przez 3 posty przy jednoczesnym zachowaniu przytomności. Możliwe jest zaaplikowanie jej zarówno przez wypicie, jak i kontakt z otwartą raną." },
+            { label: "Składnik specjalny", text: "jad z zębów jadowych Forêtsa" }
+          ],
+          cost: "Koszt: 20 Punktów Składników"
+        },
+        {
+          name: "Kajdany Magii",
+          subtitle: "Mistrzowskie • Trucizna",
+          level: "Mistrzowskie",
+          types: ["Antymagiczne", "Składnik specjalny"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Fosforyzująca błękitna ciecz o klarownej konsystencji, zapachu jaśminu i smaku cytrusów." },
+            { label: "Działanie", text: "Po wypiciu lub kontakcie z otwartą raną powoduje blokadę mocy przez 3 posty." },
+            { label: "Składnik specjalny", text: "sproszkowany antyman" }
+          ],
+          cost: "Koszt: 20 Punktów Składników"
+        },
+        {
+          name: "Wywar von Königsegg",
+          subtitle: "Mistrzowskie • Trucizna",
+          level: "Mistrzowskie",
+          types: ["Antymagiczne", "Umysł i iluzje", "Składnik specjalny"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Klarowna ciecz o złocistej barwie, miodowym zapachu i słodko-kwaśnym smaku." },
+            { label: "Działanie", text: "Po wypiciu lub kontakcie z otwartą raną powoduje wystąpienie przez 3 posty bardzo realistycznych halucynacji połączonych z nieprzyjemnymi doznaniami: dla przykładu postać może czuć na sobie kły węża bądź mieć wrażenie, że jest przypalana żywcem." },
+            { label: "Składnik specjalny", text: "sproszkowany dziób Cauchemare" }
+          ],
+          cost: "Koszt: 20 Punktów Składników"
+        },
+        {
+          name: "Dekokt Oblivio",
+          subtitle: "Mistrzowskie • Eliksir",
+          level: "Mistrzowskie",
+          types: ["Umysł i iluzje", "Składnik specjalny"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Bezbarwny płyn, w którym połyskują srebrne drobiny, bezwonny, bezzapachowy." },
+            { label: "Działanie", text: "Permanentnie wymazuje pamięć z ostatniego dnia każdej osobie, której był podany do wypicia." },
+            { label: "Składnik specjalny", text: "kwiat memryninki" }
+          ],
+          cost: "Koszt: 20 Punktów Składników"
+        },
+        {
+          name: "Retorta",
+          subtitle: "Arcymistrzowskie • Narzędzie alchemiczne",
+          level: "Arcymistrzowskie",
+          types: ["Narzędzia"],
+          details: [
+            { label: "Opis", text: "Szklane naczynie laboratoryjne używane do destylacji żrących cieczy. Jego posiadanie jest konieczne do wytwarzania eliksirów (w tym trucizn) z przepisów arcymistrzowskich." },
+            { label: "Wymagania", text: "Jego zakupienie wymaga wytworzenia przynajmniej dziewięciu eliksirów zaawansowanych i trzech mistrzowskich." }
+          ],
+          cost: "Koszt: 8 Punktów Składników"
+        },
+        {
+          name: "Eliksir Akcjas",
+          subtitle: "Arcymistrzowskie • Eliksir",
+          level: "Arcymistrzowskie",
+          types: ["Lecznicze i regeneracja", "Składnik specjalny"],
+          details: [
+            { label: "Właściwości fizyczne", text: "Klarowny płyn o fioletowej barwie, w którym unoszą się srebrne opiłki. Posiada bardzo intensywny zapach przywodzący na myśl tropikalne owoce, niestety zapach jest zwodniczy, gdyż smak jest wyjątkowo gorzki." },
+            { label: "Działanie", text: "Pozwala na natychmiastową regenerację sił witalnych oraz magicznych skracając do zera czas odpoczynku po użyciu mocy. Eliksir jest czymś w rodzaju zastrzyku magicznej adrenaliny. Nadużywanie może doprowadzić do uzależnienia oraz wyniszczenia organizmu – zażycie drugiego eliksiru w tej samej fabule powoduje, że postać opada z sił i mdleje." },
+            { label: "Składnik specjalny", text: "aptrawa i sproszkowane łuski Bean Ar" }
+          ],
+          cost: "Koszt: 30 Punktów Składników"
+        }
+      ];
+
+      // Katalog Formuł (receptury traktowane analogicznie do narzędzi/stacji + kategorie wyłuskane z opisów)
+      const FORMULA_LEVEL_FILTERS = ["Podstawowe", "Zaawansowane", "Mistrzowskie", "Arcymistrzowskie"];
+      const FORMULA_TYPE_FILTERS = [
+        "Receptury",
+        "Formuły",
+        "Lecznicze i regeneracja",
+        "Ochronne",
+        "Bojowe",
+        "Użytkowe i przemiana",
+        "Umysł i iluzje",
+        "Antymagiczne",
+        "Zaklęte przedmioty / Artefakty",
+        "Ranga: Klucznik",
+        "Wymagania"
+      ];
+
+      const FORMULAS_CATALOG = [
+        {
+          name: "Receptura podstawowych formuł",
+          subtitle: "Podstawowe • Receptura zaklinania",
+          level: "Podstawowe",
+          types: ["Receptury"],
+          details: [
+            { label: "Opis", text: "Zawiera w sobie podstawowe formuły zaklinania i jest początkiem drogi każdego mistrza Zaklinaczy." }
+          ],
+          cost: "Koszt: 2 Punkty Zaklinania"
+        },
+        {
+          name: "Formuła światła",
+          subtitle: "Podstawowe • Formuła",
+          level: "Podstawowe",
+          types: ["Formuły", "Użytkowe i przemiana"],
+          details: [
+            { label: "Działanie", text: "Przedmiot, na którym została użyta ta formuła, świeci intensywnym światłem na całej swojej powierzchni. Przedmiot świeci przez 6 postów." }
+          ],
+          cost: "Koszt: 6 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła słów",
+          subtitle: "Podstawowe • Formuła",
+          level: "Podstawowe",
+          types: ["Formuły", "Użytkowe i przemiana", "Umysł i iluzje"],
+          details: [
+            { label: "Działanie", text: "Wraz z użyciem formuły należy wypowiedzieć jakieś słowa. Kiedy przedmiot zostanie dotknięty zacznie będzie powtarzał wypowiedziane przy zaklinaniu słowa. Magii wystarczy na trzykrotne powtórzenie słów." }
+          ],
+          cost: "Koszt: 6 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła naprawy",
+          subtitle: "Podstawowe • Formuła",
+          level: "Podstawowe",
+          types: ["Formuły", "Lecznicze i regeneracja"],
+          details: [
+            { label: "Działanie", text: "Bardzo przydatne proste zaklęcie nie będąca zaklinaniem sensu stricto. Celem tej formuły jest poprawa stanu przedmiotu - zardzewiały miecz staje się jak nowy, na wpół złamany kijek odzyskuje jednolitą formę i dawną trwałość, czy też rozbity talerz znów jest cały i gotowy na podanie w nim zupy." }
+          ],
+          cost: "Koszt: 6 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła lewitacji",
+          subtitle: "Podstawowe • Formuła",
+          level: "Podstawowe",
+          types: ["Formuły", "Użytkowe i przemiana"],
+          details: [
+            { label: "Działanie", text: "Unosi przedmiot na niewielką wysokość. W przypadku przedmiotów ważących do kilograma formuła pozwala unieść je na dwa metry, natomiast w przypadku przedmiotów lżejszych niż 30 kg pozwala unieść przedmiot na wysokość metra, a przedmioty do 100 kg na zaledwie kilka centymetrów. Formuła nie pozwala na uniesienie cięższych przedmiotów). Trwa 3 posty." }
+          ],
+          cost: "Koszt: 6 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła miniaturyzacji",
+          subtitle: "Podstawowe • Formuła",
+          level: "Podstawowe",
+          types: ["Formuły", "Użytkowe i przemiana"],
+          details: [
+            { label: "Działanie", text: "Przedmiot przyjmuje rozmiary monety, zachowując swój kształt i właściwości. Nie można użyć formuły na przedmiotach większych od powozu. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 6 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła wszechskrytki",
+          subtitle: "Podstawowe • Formuła",
+          level: "Podstawowe",
+          types: ["Formuły", "Użytkowe i przemiana"],
+          details: [
+            { label: "Działanie", text: "Formuła wykorzystywana na bliźniaczych przedmiotach pozwalając połączyć je ze sobą, zyskując połączone ze sobą przestrzenie, np. skrzynki na listy lub szuflady. Każde kolejne połączenie wymaga dodatkowej formuły." }
+          ],
+          cost: "Koszt: 6 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła klucza",
+          subtitle: "Podstawowe • Formuła",
+          level: "Podstawowe",
+          types: ["Formuły", "Użytkowe i przemiana", "Ranga: Klucznik"],
+          details: [
+            { label: "Działanie", text: "Formuła pozwalająca zakląć klucz w taki sposób, że jest on w zdolny do otwarcia dowolnego zamka, który nie jest chroniony przez magię." },
+            { label: "Wymagania", text: "Ranga: Klucznik" }
+          ],
+          cost: "Koszt: 6 Punktów Zaklinania"
+        },
+        {
+          name: "Receptura Zaklinaczy",
+          subtitle: "Zaawansowane • Receptura zaklinania",
+          level: "Zaawansowane",
+          types: ["Receptury", "Ochronne", "Wymagania"],
+          details: [
+            { label: "Opis", text: "Zawiera w sobie zaawansowane formuły zaklinania a także pozwala na stworzenie jednorazowego przedmiotu magicznego bądź przedmiotu rangi C." },
+            { label: "Wymagania", text: "Wykupienie receptury Zaklinaczy jest możliwe wyłącznie po zakupieniu dwóch formuł podstawowych." }
+          ],
+          cost: "Koszt: 4 Punkty Zaklinania"
+        },
+        {
+          name: "Formuła trwałości",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Ochronne"],
+          details: [
+            { label: "Działanie", text: "Pozwala na nadaniu przedmiotowi niezwykłej wręcz trwałości. Stosowana przede wszystkim na nietrwałych rzeczach, gdyż tylko wtedy są naprawdę przydatne. Dzięki tej formule płótno może być równie skuteczne jak solidna tarcza. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła piórek",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Użytkowe i przemiana"],
+          details: [
+            { label: "Działanie", text: "Dla zaklinaczy nawet największe ciężary nie są problemem. Choć mogą nie mieć wystarczająco siły, by podnieść kilkutonowy powóz, to mogą go zakląć, by ten był lekki niczym piórko. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła kowadła",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Ochronne"],
+          details: [
+            { label: "Działanie", text: "Przeciwieństwo formuły piórek. Zamiast sprawiać, że ciężkie przedmioty staną się lekkie zaklinacze potrafią sprawić, by coś lekkiego stało się niewiarygodnie wręcz ciężkie. Dzięki temu nie muszą się obawiać, że ktoś będzie ruszał ich rzeczy. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła ognia",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Bojowe"],
+          details: [
+            { label: "Działanie", text: "Pozwala zakląć broń płomieniami dzięki czemu te nie tylko zadają rany, lecz również podpalają przeciwnika Zaklinacza. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła piaskowego tańca",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Bojowe", "Umysł i iluzje"],
+          details: [
+            { label: "Działanie", text: "Zaklinacze z pustynnego ludu opracowali sztukę walki, przy której oręż przy każdym ciosie wyrzuca z siebie niewielką ilość piasku. W ich sztuce walki pierwszy cios zawsze stanowi przygotowanie, oślepiające ofiarę, a dopiero kolejne mają sięgnąć celu. Ta formuła jest podstawą ich stylu walki. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła widmowego ostrza",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Bojowe", "Umysł i iluzje"],
+          details: [
+            { label: "Działanie", text: "Broń zaklęta tą formułą jest silnym źródłem iluzji. Atak taką bronią wydaje się być dwoma atakami jednym prawdziwym i jednym będącym jedynie iluzoryczną zmyłką. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła tańczącej zastawy",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Użytkowe i przemiana"],
+          details: [
+            { label: "Działanie", text: "Zaklęte tą formułą przedmioty wydają się przez krótki czas przypominać żywe istoty. Zyskują odpowiednią elastyczność, by się poruszać zgodnie z wolą zaklinacza. Leniwi zaklinacze wykorzystują formułę, by wszędzie chodzić za pomocą wygodnego fotelu. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła nawiedzonego domu",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Ochronne", "Bojowe"],
+          details: [
+            { label: "Działanie", text: "Wykorzystywana raczej jako środek odstraszający formuła pozwala na sprawienie, że przedmiot zaczyna drgać, a następnie niekontrolowanie podskakiwać odbijając się z dużą siłą od powierzchni, na którą natrafi. Każde odbicie zwiększa szybkość i siłę lecących przedmiotów. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Specjalna formuła zaklętego przedmiotu",
+          subtitle: "Zaawansowane • Zaklęty przedmiot",
+          level: "Zaawansowane",
+          types: ["Zaklęte przedmioty / Artefakty"],
+          details: [
+            { label: "Działanie", text: "Pozwala na stworzenie jednorazowego przedmiotu magicznego dostępnego z listy Przedmiotów Niezwykłych bądź Przedmiotów eventowych." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania i 25 Magicznej Energii"
+        },
+        {
+          name: "Pomniejszy zaklęty przedmiot",
+          subtitle: "Zaawansowane • Zaklęty przedmiot",
+          level: "Zaawansowane",
+          types: ["Zaklęte przedmioty / Artefakty", "Ochronne"],
+          details: [
+            { label: "Działanie", text: "Pozwala na stworzenie przedmiotu magicznego rangi C dostępnego z listy Przedmiotów Niezwykłych bądź Przedmiotów eventowych." }
+          ],
+          cost: "Koszt: 12 Punktów Zaklinania i 50 magicznej Energii"
+        },
+        {
+          name: "Formuła zbieracza klątw",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Lecznicze i regeneracja", "Antymagiczne"],
+          details: [
+            { label: "Działanie", text: "Pozwala na zaklęcie ostrza, którym następnie użytkownik może zranić siebie bądź inną osobę żeby uwolnić ją od klątw, trucizn i innych podobnych negatywnych efektów o charakterze magicznym." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła połączenia",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Użytkowe i przemiana"],
+          details: [
+            { label: "Działanie", text: "Pozwala na połączenie dwóch przedmiotów za pomocą magii powodując oddziaływanie przedmiotów między sobą. Wykorzystywane na przykład do połączenia wozu z ciągnącym go zwierzęciem czy podwieszenie za pomocą magii oświetlenia sali balowej. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła kompasu",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Użytkowe i przemiana"],
+          details: [
+            { label: "Działanie", text: "Po uprzednim wykorzystaniu pierwszej części formuły i oznaczeniu jakiegoś przedmiotu można wykorzystać drugą formułę na przedmiocie, tak by ten wskazywał drogę do oznaczonego przedmiotu." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła konserwacji",
+          subtitle: "Zaawansowane • Formuła",
+          level: "Zaawansowane",
+          types: ["Formuły", "Lecznicze i regeneracja", "Ochronne"],
+          details: [
+            { label: "Działanie", text: "Zatrzymuje upływ czasu dla przedmiotów i rzeczy: kwiatów w wazonie, chleba, makijażu na twarzy zatrucia, choroby krzewów i roślin, itd. na okres 3 postów." }
+          ],
+          cost: "Koszt: 10 Punktów Zaklinania"
+        },
+        {
+          name: "Receptura mistrzów zaklinania",
+          subtitle: "Mistrzowskie • Receptura zaklinania",
+          level: "Mistrzowskie",
+          types: ["Receptury", "Ochronne", "Wymagania"],
+          details: [
+            { label: "Opis", text: "Zawiera w sobie mistrzowskie formuły zaklinania a także pozwala na stworzenie przedmiotu rangi B lub A." },
+            { label: "Wymagania", text: "Wykupienie receptury mistrzów zaklinania jest możliwe wyłącznie po zakupieniu przynajmniej 6 formuł zaawansowanych." }
+          ],
+          cost: "Koszt: 6 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła świetlistego ostrza",
+          subtitle: "Mistrzowskie • Formuła",
+          level: "Mistrzowskie",
+          types: ["Formuły", "Bojowe"],
+          details: [
+            { label: "Działanie", text: "Formuła używana na broniach posiadających ostrze, powoduje, że te zaczyna świecić silnym światłem i staje się niewiarygodnie wręcz ostre. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 20 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła lewitującego szermierza",
+          subtitle: "Mistrzowskie • Formuła",
+          level: "Mistrzowskie",
+          types: ["Formuły", "Bojowe"],
+          details: [
+            { label: "Działanie", text: "Kolejna z mistrzowskich formuł związana z bronią białą. Pozwala broni lewitować a zaklinaczowi kierować nią wedle swej woli. Dzięki tej formule zaklinacze wygrywają pojedynki szermiercze bez kiwnięcia palcem. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 20 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła przenikającego ostrza",
+          subtitle: "Mistrzowskie • Formuła",
+          level: "Mistrzowskie",
+          types: ["Formuły", "Bojowe"],
+          details: [
+            { label: "Działanie", text: "Formuła pozwalająca użytkownikowi nadać właściwość przenikania przez obiekty. Używana by omijać ciężkie zbroje i zadawać rany bezpośrednio w ciało oponenta. Trwa 3 posty." }
+          ],
+          cost: "Koszt: 20 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła przemiany",
+          subtitle: "Mistrzowskie • Formuła",
+          level: "Mistrzowskie",
+          types: ["Formuły", "Bojowe", "Użytkowe i przemiana"],
+          details: [
+            { label: "Działanie", text: "Nie stanowi formuły w ścisłym tego słowa znaczeniu. Pozwala na przemianę materiału, z którego wykonany jest przedmiot na inny. Przydatne przy kształtowaniu przedmiotów na przykład przez kowali - zaklinaczy, którzy mogą zmienić drewniany miecz w prawdziwe arcydzieło wykonane z najlepszej stali." }
+          ],
+          cost: "Koszt: 20 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła przeszłości",
+          subtitle: "Mistrzowskie • Formuła",
+          level: "Mistrzowskie",
+          types: ["Formuły", "Umysł i iluzje"],
+          details: [
+            { label: "Działanie", text: "Ukazuje w otoczeniu sceny z historii przedmiotu/miejsca; dotyczy określonego czasu, tematu lub znaczniejszych wydarzeń, wedle intencji użytkownika. Czas trwania do 3 postów." }
+          ],
+          cost: "Koszt: 20 Punktów Zaklinania"
+        },
+        {
+          name: "Formuła magicznego klucza",
+          subtitle: "Mistrzowskie • Formuła",
+          level: "Mistrzowskie",
+          types: ["Formuły", "Użytkowe i przemiana", "Ranga: Klucznik"],
+          details: [
+            { label: "Działanie", text: "Formuła pozwalająca zakląć klucz w taki sposób, że jest on w zdolny do otwarcia dowolnego zamka." },
+            { label: "Wymagania", text: "Ranga: Klucznik" }
+          ],
+          cost: "Koszt: 20 Punktów Zaklinania"
+        },
+        {
+          name: "Zaklęty przedmiot",
+          subtitle: "Mistrzowskie • Zaklęty przedmiot",
+          level: "Mistrzowskie",
+          types: ["Zaklęte przedmioty / Artefakty", "Ochronne"],
+          details: [
+            { label: "Działanie", text: "Pozwala na stworzenie przedmiotu magicznego rangi B dostępnego z listy Przedmiotów Niezwykłych bądź Przedmiotów eventowych." }
+          ],
+          cost: "Koszt: 30 Punktów Zaklinania i 75 magicznej Energii"
+        },
+        {
+          name: "Mistrzowski zaklęty przedmiot",
+          subtitle: "Mistrzowskie • Zaklęty przedmiot",
+          level: "Mistrzowskie",
+          types: ["Zaklęte przedmioty / Artefakty", "Ochronne"],
+          details: [
+            { label: "Działanie", text: "Pozwala na stworzenie przedmiotu magicznego rangi A dostępnego z listy Przedmiotów Niezwykłych bądź Przedmiotów eventowych." }
+          ],
+          cost: "Koszt: 40 Punktów Zaklinania i 100 magicznej Energii"
+        },
+        {
+          name: "Receptura arcymistrza zaklinania",
+          subtitle: "Arcymistrzowskie • Receptura zaklinania",
+          level: "Arcymistrzowskie",
+          types: ["Receptury", "Wymagania"],
+          details: [
+            { label: "Opis", text: "Zawiera w sobie specjalne zaklęcia pozwalające na stworzenie unikatowego magicznego artefaktu." },
+            { label: "Wymagania", text: "Wykupienie receptur Arcymistrza Zaklinania jest możliwe wyłącznie po zakupieniu przynajmniej 9 formuł zaawansowanych oraz 3 formuł mistrzowskich." }
+          ],
+          cost: "Koszt: 8 Punktów Zaklinania"
+        },
+        {
+          name: "Artefakt",
+          subtitle: "Arcymistrzowskie • Artefakt",
+          level: "Arcymistrzowskie",
+          types: ["Zaklęte przedmioty / Artefakty", "Ochronne"],
+          details: [
+            { label: "Działanie", text: "Pozwala na stworzenie niezwykle potężnego magicznego przedmiotu, którego forma i właściwości będą nadane przez Zaklinacza. Każdy zaklinacz może stworzyć wyłącznie jeden artefakt." }
+          ],
+          cost: "Koszt: 60 Punktów Zaklinania"
         }
       ];
 
@@ -1826,9 +2773,7 @@
           { character: "Nora", level: "Palnik", name: "Miazmaty", qty: 1 },
           { character: "Nora", level: "Palnik", name: "Serum dekoncentracji", qty: 1 },
           { character: "Nora", level: "Palnik", name: "Niekłamczyk", qty: 1 }
-        ],
-        potionsCatalog: [],
-        recipesCatalog: []
+        ]
       };
 
       const DEFAULT_CUTOFF = 325;
@@ -1923,7 +2868,12 @@
       let activeWishlistTag = "ALL";
       let activeIdeaTag = "ALL";
       let activeCraftSubtab = "crafters";
-      let activeCraftTag = "ALL";
+      let selectedAlchemyLevels = new Set();
+      let selectedAlchemyTypes = new Set();
+      let alchemySearchQuery = "";
+      let selectedFormulaLevels = new Set();
+      let selectedFormulaTypes = new Set();
+      let formulaSearchQuery = "";
       let selectedSceneKey = null;
       let highlightedNoteKey = null;
       let scenesData = [];
@@ -1932,9 +2882,7 @@
       let craftState = {
         statusDate: FALLBACK_CRAFT_STATE.statusDate,
         crafters: [...FALLBACK_CRAFT_STATE.crafters],
-        ownedEntries: [...FALLBACK_CRAFT_STATE.ownedEntries],
-        potionsCatalog: [...FALLBACK_CRAFT_STATE.potionsCatalog],
-        recipesCatalog: [...FALLBACK_CRAFT_STATE.recipesCatalog]
+        ownedEntries: [...FALLBACK_CRAFT_STATE.ownedEntries]
       };
       let cutoffValue = Number.isFinite(DEFAULT_CUTOFF) ? DEFAULT_CUTOFF : null;
       let relationsNetwork = null;
@@ -1947,7 +2895,6 @@
       const cutoffBadgeEl = document.getElementById("cutoffBadge");
       const pastOverlayEl = document.getElementById("pastOverlay");
       const timelineBarEl = document.getElementById("timelineBar");
-      const headerSubtitleEl = document.getElementById("headerSubtitle");
       const sheetEditBtnEl = document.getElementById("sheetEditBtn");
 
       if (sheetEditBtnEl && GOOGLE_SHEET_EDIT_URL) {
@@ -1984,7 +2931,6 @@
       document.querySelectorAll(".craft-subtab").forEach((btn) => {
         btn.addEventListener("click", () => {
           activeCraftSubtab = btn.dataset.craftSubtab;
-          activeCraftTag = "ALL";
           document.querySelectorAll(".craft-subtab").forEach((t) => {
             t.classList.toggle("active", t.dataset.craftSubtab === activeCraftSubtab);
           });
@@ -2061,6 +3007,82 @@
             targetCard.classList.add("highlight-flash");
             setTimeout(() => {
               targetCard.classList.remove("highlight-flash");
+            }, 2200);
+          }
+        });
+      }
+
+      function normalizeLookupName(str) {
+        return String(str || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9\s]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function findBestCatalogIndex(catalog, targetName) {
+        const normTarget = normalizeLookupName(targetName);
+        if (!normTarget) return -1;
+
+        const exactIdx = catalog.findIndex((it) => normalizeLookupName(it.name) === normTarget);
+        if (exactIdx !== -1) return exactIdx;
+
+        const prefixIdx = catalog.findIndex((it) => {
+          const normItem = normalizeLookupName(it.name);
+          return normTarget.startsWith(normItem) || normItem.startsWith(normTarget);
+        });
+        if (prefixIdx !== -1) return prefixIdx;
+
+        const targetWords = normTarget.split(" ").filter((w) => w.length > 2);
+        let bestIdx = -1;
+        let bestScore = 0;
+
+        catalog.forEach((it, idx) => {
+          const normItem = normalizeLookupName(it.name);
+          const score = targetWords.reduce((acc, w) => (normItem.includes(w) ? acc + 1 : acc), 0);
+          if (score > bestScore) {
+            bestScore = score;
+            bestIdx = idx;
+          }
+        });
+
+        return bestScore > 0 ? bestIdx : -1;
+      }
+
+      function openCraftCatalogItem(itemName, domain) {
+        const isAlchemy = String(domain || "").toLowerCase() === "alchemia";
+        const targetSubtab = isAlchemy ? "potions" : "formulas";
+        const catalog = isAlchemy ? ALCHEMY_CATALOG : FORMULAS_CATALOG;
+
+        if (isAlchemy) {
+          selectedAlchemyLevels.clear();
+          selectedAlchemyTypes.clear();
+          alchemySearchQuery = "";
+        } else {
+          selectedFormulaLevels.clear();
+          selectedFormulaTypes.clear();
+          formulaSearchQuery = "";
+        }
+
+        activeCraftSubtab = targetSubtab;
+        document.querySelectorAll(".craft-subtab").forEach((t) => {
+          t.classList.toggle("active", t.dataset.craftSubtab === activeCraftSubtab);
+        });
+
+        renderCraftTab();
+
+        const matchedIdx = findBestCatalogIndex(catalog, itemName);
+        if (matchedIdx === -1) return;
+
+        requestAnimationFrame(() => {
+          const cardEl = document.querySelector(`[data-craft-catalog-idx="${targetSubtab}-${matchedIdx}"]`);
+          if (cardEl) {
+            cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+            cardEl.classList.add("highlight-flash");
+            setTimeout(() => {
+              cardEl.classList.remove("highlight-flash");
             }, 2200);
           }
         });
@@ -2497,9 +3519,7 @@
         return {
           statusDate,
           crafters: crafters.length ? crafters : [...FALLBACK_CRAFT_STATE.crafters],
-          ownedEntries: ownedEntries.length ? ownedEntries : [...FALLBACK_CRAFT_STATE.ownedEntries],
-          potionsCatalog: [...FALLBACK_CRAFT_STATE.potionsCatalog],
-          recipesCatalog: [...FALLBACK_CRAFT_STATE.recipesCatalog]
+          ownedEntries: ownedEntries.length ? ownedEntries : [...FALLBACK_CRAFT_STATE.ownedEntries]
         };
       }
 
@@ -2522,6 +3542,21 @@
           `Q ${cTL_x} ${cTL_y} ${topX} ${topY}`,
           `Z`
         ].join(" ");
+      }
+
+      function createColorSparkBadge(color, size = 12) {
+        const neon = lightenHex(color, 0.55);
+        const half = size / 2;
+        const arm = size * 0.46;
+        const waist = size * 0.14;
+        const d = createSparkPath(half, half, arm, arm, waist);
+        return `
+          <span class="spark-badge-icon" aria-hidden="true">
+            <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+              <path d="${d}" fill="${neon}" stroke="${color}" stroke-width="1.1" />
+            </svg>
+          </span>
+        `;
       }
 
       function createSparkBridgePath(x1, x2, cy, edgeHalfH, midHalfH) {
@@ -2663,7 +3698,7 @@
         MAIN_CHARACTERS.forEach((char) => {
           const btn = document.createElement("button");
           btn.className = `filter-btn ${activeFilter === char.name ? "active" : ""}`;
-          btn.innerHTML = `<span class="dot-swatch" style="background:${char.color}"></span>${char.name}`;
+          btn.innerHTML = `${createColorSparkBadge(char.color, 12)}${escapeHtml(char.name)}`;
           btn.onclick = () => {
             activeFilter = activeFilter === char.name ? "ALL" : char.name;
             renderAll();
@@ -2863,7 +3898,7 @@
                 const pct = totalPartnerLinks > 0 ? Math.round((count / totalPartnerLinks) * 100) : 0;
                 return `
                   <div class="pie-legend-item" title="${escapeHtml(name)}: ${count} (${pct}%)">
-                    <span class="pie-legend-swatch" style="background:${color}"></span>
+                    ${createColorSparkBadge(color, 11)}
                     <span>${escapeHtml(name)}: <strong>${count}</strong> (${pct}%)</span>
                   </div>
                 `;
@@ -2878,7 +3913,7 @@
             <article class="char-stat-card">
               <div class="char-stat-head">
                 <div class="char-stat-name">
-                  <span class="dot-swatch" style="width:11px;height:11px;background:${char.color}"></span>
+                  ${createColorSparkBadge(char.color, 14)}
                   <span>${escapeHtml(char.name)}</span>
                 </div>
                 <span class="char-count-badge">Fabuły: ${totalCount}</span>
@@ -3184,8 +4219,42 @@
       }
 
       // =========================================================
-      // ZAKŁADKA RZEMIOSŁO
+      // ZAKŁADKA RZEMIOSŁO + ELIKSIRY + FORMUŁY
       // =========================================================
+      function renderCatalogCardsHtml(items, subtabPrefix = "") {
+        if (!items.length) {
+          return `<div class="note-card"><p class="detail-empty">Brak pozycji spełniających wybrane filtry.</p></div>`;
+        }
+
+        return items.map((item) => `
+          <article class="alchemy-card" data-craft-catalog-idx="${escapeAttr(subtabPrefix ? `${subtabPrefix}-${item._catalogIdx}` : String(item._catalogIdx))}">
+            <div>
+              <div class="alchemy-card-head">
+                <h3 class="alchemy-card-name">${escapeHtml(item.name)}</h3>
+                <span class="alchemy-card-sub">${escapeHtml(item.subtitle)}</span>
+              </div>
+              <div class="note-tags-row" style="margin-top:8px;margin-bottom:10px;">
+                <span class="note-badge">${escapeHtml(item.level)}</span>
+                ${(item.types || []).map((t) => `<span class="note-badge">${escapeHtml(t)}</span>`).join("")}
+              </div>
+              <div class="alchemy-card-body">
+                ${(item.details || []).map((d) => `
+                  <p>
+                    <strong>${escapeHtml(d.label)}:</strong>
+                    ${d.label === "Składnik specjalny"
+                      ? `<span class="alchemy-special-tag">${escapeHtml(d.text)}</span>`
+                      : escapeHtml(d.text)}
+                  </p>
+                `).join("")}
+              </div>
+            </div>
+            <div class="alchemy-card-footer">
+              <span class="alchemy-cost-badge">${escapeHtml(item.cost)}</span>
+            </div>
+          </article>
+        `).join("");
+      }
+
       function renderCraftTab() {
         const container = document.getElementById("craftContent");
         const dateEl = document.getElementById("craftStatusDate");
@@ -3193,16 +4262,16 @@
           dateEl.textContent = `Stan na ${craftState.statusDate}`;
         }
 
-        const dynamicOrderMap = new Map();
-        let nextDynamicIdx = 1;
-        (craftState.ownedEntries || []).forEach((entry) => {
-          const norm = normalizeLevelName(entry.level).toLowerCase();
-          if (norm && !KNOWN_LEVEL_ORDER.has(norm) && !dynamicOrderMap.has(norm)) {
-            dynamicOrderMap.set(norm, nextDynamicIdx++);
-          }
-        });
-
         if (activeCraftSubtab === "crafters") {
+          const dynamicOrderMap = new Map();
+          let nextDynamicIdx = 1;
+          (craftState.ownedEntries || []).forEach((entry) => {
+            const norm = normalizeLevelName(entry.level).toLowerCase();
+            if (norm && !KNOWN_LEVEL_ORDER.has(norm) && !dynamicOrderMap.has(norm)) {
+              dynamicOrderMap.set(norm, nextDynamicIdx++);
+            }
+          });
+
           container.innerHTML = `
             <div class="craft-groups">
               ${CRAFT_THREADS.map((thread) => {
@@ -3237,11 +4306,20 @@
                   });
 
                   const levelsHtml = sortedLevels.length > 0
-                    ? sortedLevels.map(([lvlLabel, list]) => `
-                        <div class="craft-level-line">
-                          <strong>${escapeHtml(lvlLabel)}:</strong> ${escapeHtml(list.join(", "))}
-                        </div>
-                      `).join("")
+                    ? sortedLevels.map(([lvlLabel, list]) => {
+                        const buttonsHtml = list.map((entry) => {
+                          const match = entry.match(/^(.*?)\s*\((\d+)\)$/);
+                          const cleanName = match ? match[1].trim() : entry.trim();
+                          const qtyPart = match ? ` (${match[2]})` : "";
+                          return `<button type="button" class="craft-item-link" data-jump-craft-name="${escapeAttr(cleanName)}" data-jump-craft-domain="${escapeAttr(thread.domain)}">${escapeHtml(cleanName)}</button>${escapeHtml(qtyPart)}`;
+                        }).join(", ");
+
+                        return `
+                          <div class="craft-level-line">
+                            <strong>${escapeHtml(lvlLabel)}:</strong> ${buttonsHtml}
+                          </div>
+                        `;
+                      }).join("")
                     : `<div class="craft-level-line"><span class="detail-empty">Brak wpisanych pozycji.</span></div>`;
 
                   const pointsLabel = summary.domain === "Alchemia" ? "Punkty Składników" : "Punkty Zaklinania";
@@ -3253,7 +4331,7 @@
                     <article class="craft-char-card">
                       <div class="craft-char-top">
                         <div class="char-stat-name">
-                          <span class="dot-swatch" style="width:11px;height:11px;background:${color}"></span>
+                          ${createColorSparkBadge(color, 14)}
                           <span>${escapeHtml(charName)}</span>
                         </div>
                         <div class="craft-badges-wrap">
@@ -3289,70 +4367,240 @@
               }).join("")}
             </div>
           `;
+
+          container.querySelectorAll("[data-jump-craft-name]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              openCraftCatalogItem(btn.dataset.jumpCraftName, btn.dataset.jumpCraftDomain);
+            });
+          });
+
           return;
         }
 
-        const isPotions = activeCraftSubtab === "potions";
-        const rawCatalog = isPotions ? craftState.potionsCatalog : craftState.recipesCatalog;
-
-        const tagsSet = new Set();
-        rawCatalog.forEach((entry) => {
-          (entry.tags || []).forEach((t) => {
-            if (t) tagsSet.add(t);
+        if (activeCraftSubtab === "potions") {
+          const aq = alchemySearchQuery.trim().toLowerCase();
+          const indexedPotions = ALCHEMY_CATALOG.map((item, idx) => ({ ...item, _catalogIdx: idx }));
+          const filteredPotions = indexedPotions.filter((item) => {
+            const matchesLevel =
+              selectedAlchemyLevels.size === 0 || selectedAlchemyLevels.has(item.level);
+            const matchesType =
+              selectedAlchemyTypes.size === 0 ||
+              (item.types || []).some((t) => selectedAlchemyTypes.has(t));
+            const detailsText = (item.details || []).map((d) => `${d.label} ${d.text}`).join(" ");
+            const matchesQuery =
+              !aq ||
+              `${item.name} ${item.subtitle} ${item.level} ${(item.types || []).join(" ")} ${detailsText} ${item.cost}`
+                .toLowerCase()
+                .includes(aq);
+            return matchesLevel && matchesType && matchesQuery;
           });
-        });
-        const allTags = ["ALL", ...Array.from(tagsSet)];
 
-        const filteredEntries = activeCraftTag === "ALL"
-          ? rawCatalog
-          : rawCatalog.filter((entry) =>
-              (entry.tags || []).some((t) => String(t).toLowerCase() === activeCraftTag.toLowerCase())
-            );
+          container.innerHTML = `
+            <div class="alchemy-filter-panel">
+              <div class="alchemy-filter-row">
+                <span class="alchemy-filter-label">Szukaj:</span>
+                <input
+                  type="text"
+                  class="alchemy-search-input"
+                  id="alchemySearchInput"
+                  value="${escapeAttr(alchemySearchQuery)}"
+                  placeholder="Wpisz nazwę eliksiru, narzędzia, typ lub działanie..."
+                />
+              </div>
+
+              <div class="alchemy-filter-row">
+                <span class="alchemy-filter-label">Poziom:</span>
+                ${ALCHEMY_LEVEL_FILTERS.map((lvl) => `
+                  <button
+                    type="button"
+                    class="tag-pill-btn ${selectedAlchemyLevels.has(lvl) ? "active" : ""}"
+                    data-alchemy-level="${escapeAttr(lvl)}"
+                  >
+                    ${escapeHtml(lvl)}
+                  </button>
+                `).join("")}
+              </div>
+
+              <div class="alchemy-filter-row">
+                <span class="alchemy-filter-label">Typ:</span>
+                ${ALCHEMY_TYPE_FILTERS.map((tp) => `
+                  <button
+                    type="button"
+                    class="tag-pill-btn ${selectedAlchemyTypes.has(tp) ? "active" : ""}"
+                    data-alchemy-type="${escapeAttr(tp)}"
+                  >
+                    ${escapeHtml(tp)}
+                  </button>
+                `).join("")}
+                ${(selectedAlchemyLevels.size > 0 || selectedAlchemyTypes.size > 0 || alchemySearchQuery.trim() !== "")
+                  ? `<button type="button" class="tag-pill-btn" id="clearAlchemyFiltersBtn">Wyczyść filtry</button>`
+                  : ""}
+              </div>
+            </div>
+
+            <div class="sub" style="margin-bottom:12px;">
+              Wyświetlono ${filteredPotions.length} z ${ALCHEMY_CATALOG.length} pozycji.
+            </div>
+
+            <div class="alchemy-grid">
+              ${renderCatalogCardsHtml(filteredPotions, "potions")}
+            </div>
+          `;
+
+          const alchemySearchEl = document.getElementById("alchemySearchInput");
+          if (alchemySearchEl) {
+            alchemySearchEl.addEventListener("input", () => {
+              alchemySearchQuery = alchemySearchEl.value;
+              renderCraftTab();
+              const refreshedEl = document.getElementById("alchemySearchInput");
+              if (refreshedEl) {
+                refreshedEl.focus();
+                refreshedEl.setSelectionRange(refreshedEl.value.length, refreshedEl.value.length);
+              }
+            });
+          }
+
+          container.querySelectorAll("[data-alchemy-level]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const lvl = btn.dataset.alchemyLevel;
+              if (selectedAlchemyLevels.has(lvl)) selectedAlchemyLevels.delete(lvl);
+              else selectedAlchemyLevels.add(lvl);
+              renderCraftTab();
+            });
+          });
+
+          container.querySelectorAll("[data-alchemy-type]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const tp = btn.dataset.alchemyType;
+              if (selectedAlchemyTypes.has(tp)) selectedAlchemyTypes.delete(tp);
+              else selectedAlchemyTypes.add(tp);
+              renderCraftTab();
+            });
+          });
+
+          const clearBtn = document.getElementById("clearAlchemyFiltersBtn");
+          if (clearBtn) {
+            clearBtn.addEventListener("click", () => {
+              selectedAlchemyLevels.clear();
+              selectedAlchemyTypes.clear();
+              alchemySearchQuery = "";
+              renderCraftTab();
+            });
+          }
+
+          return;
+        }
+
+        // Zakładka "Formuły"
+        const q = formulaSearchQuery.trim().toLowerCase();
+        const indexedFormulas = FORMULAS_CATALOG.map((item, idx) => ({ ...item, _catalogIdx: idx }));
+        const filteredFormulas = indexedFormulas.filter((item) => {
+          const matchesLevel =
+            selectedFormulaLevels.size === 0 || selectedFormulaLevels.has(item.level);
+          const matchesType =
+            selectedFormulaTypes.size === 0 ||
+            (item.types || []).some((t) => selectedFormulaTypes.has(t));
+          const detailsText = (item.details || []).map((d) => `${d.label} ${d.text}`).join(" ");
+          const matchesQuery =
+            !q ||
+            `${item.name} ${item.subtitle} ${item.level} ${(item.types || []).join(" ")} ${detailsText} ${item.cost}`
+              .toLowerCase()
+              .includes(q);
+          return matchesLevel && matchesType && matchesQuery;
+        });
 
         container.innerHTML = `
-          <div class="notes-toolbar">
-            <div class="sub">
-              ${isPotions
-                ? "Zakładka Eliksiry — lista, koszt oraz filtrowanie po tagach."
-                : "Zakładka Receptury — lista, koszt oraz filtrowanie po tagach."}
+          <div class="alchemy-filter-panel">
+            <div class="alchemy-filter-row">
+              <span class="alchemy-filter-label">Szukaj:</span>
+              <input
+                type="text"
+                class="alchemy-search-input"
+                id="formulaSearchInput"
+                value="${escapeAttr(formulaSearchQuery)}"
+                placeholder="Wpisz nazwę formuły, receptury lub efekt..."
+              />
             </div>
-            <div class="tag-filter-bar">
-              ${allTags.map((tag) => `
+
+            <div class="alchemy-filter-row">
+              <span class="alchemy-filter-label">Poziom:</span>
+              ${FORMULA_LEVEL_FILTERS.map((lvl) => `
                 <button
                   type="button"
-                  class="tag-pill-btn ${activeCraftTag === tag ? "active" : ""}"
-                  data-craft-tag="${escapeAttr(tag)}"
+                  class="tag-pill-btn ${selectedFormulaLevels.has(lvl) ? "active" : ""}"
+                  data-formula-level="${escapeAttr(lvl)}"
                 >
-                  ${tag === "ALL" ? "Wszystkie tagi" : escapeHtml(tag)}
+                  ${escapeHtml(lvl)}
                 </button>
               `).join("")}
             </div>
+
+            <div class="alchemy-filter-row">
+              <span class="alchemy-filter-label">Typ:</span>
+              ${FORMULA_TYPE_FILTERS.map((tp) => `
+                <button
+                  type="button"
+                  class="tag-pill-btn ${selectedFormulaTypes.has(tp) ? "active" : ""}"
+                  data-formula-type="${escapeAttr(tp)}"
+                >
+                  ${escapeHtml(tp)}
+                </button>
+              `).join("")}
+              ${(selectedFormulaLevels.size > 0 || selectedFormulaTypes.size > 0 || formulaSearchQuery.trim() !== "")
+                ? `<button type="button" class="tag-pill-btn" id="clearFormulaFiltersBtn">Wyczyść filtry</button>`
+                : ""}
+            </div>
           </div>
 
-          <div class="notes-grid">
-            ${filteredEntries.length
-              ? filteredEntries.map((entry) => `
-                  <article class="note-card">
-                    <div class="note-card-top">
-                      <h3>${escapeHtml(entry.name || "Bez nazwy")}</h3>
-                      <span class="craft-points-pill">Koszt: ${escapeHtml(entry.cost ?? "—")} pkt</span>
-                    </div>
-                    ${entry.description ? `<p class="note-desc">${escapeHtml(entry.description)}</p>` : ""}
-                    <div class="note-tags-row">
-                      ${(entry.tags || []).map((t) => `<span class="note-badge">${escapeHtml(t)}</span>`).join("")}
-                    </div>
-                  </article>
-                `).join("")
-              : `<div class="note-card"><p class="detail-empty">${isPotions ? "Lista eliksirów z kosztami i tagami zostanie wkrótce uzupełniona." : "Lista receptur z kosztami i tagami zostanie wkrótce uzupełniona."}</p></div>`}
+          <div class="sub" style="margin-bottom:12px;">
+            Wyświetlono ${filteredFormulas.length} z ${FORMULAS_CATALOG.length} pozycji.
+          </div>
+
+          <div class="alchemy-grid">
+            ${renderCatalogCardsHtml(filteredFormulas, "formulas")}
           </div>
         `;
 
-        container.querySelectorAll("[data-craft-tag]").forEach((btn) => {
+        const searchEl = document.getElementById("formulaSearchInput");
+        if (searchEl) {
+          searchEl.addEventListener("input", () => {
+            formulaSearchQuery = searchEl.value;
+            renderCraftTab();
+            const refreshedSearchEl = document.getElementById("formulaSearchInput");
+            if (refreshedSearchEl) {
+              refreshedSearchEl.focus();
+              refreshedSearchEl.setSelectionRange(refreshedSearchEl.value.length, refreshedSearchEl.value.length);
+            }
+          });
+        }
+
+        container.querySelectorAll("[data-formula-level]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            activeCraftTag = btn.dataset.craftTag;
+            const lvl = btn.dataset.formulaLevel;
+            if (selectedFormulaLevels.has(lvl)) selectedFormulaLevels.delete(lvl);
+            else selectedFormulaLevels.add(lvl);
             renderCraftTab();
           });
         });
+
+        container.querySelectorAll("[data-formula-type]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tp = btn.dataset.formulaType;
+            if (selectedFormulaTypes.has(tp)) selectedFormulaTypes.delete(tp);
+            else selectedFormulaTypes.add(tp);
+            renderCraftTab();
+          });
+        });
+
+        const clearFormulaBtn = document.getElementById("clearFormulaFiltersBtn");
+        if (clearFormulaBtn) {
+          clearFormulaBtn.addEventListener("click", () => {
+            selectedFormulaLevels.clear();
+            selectedFormulaTypes.clear();
+            formulaSearchQuery = "";
+            renderCraftTab();
+          });
+        }
       }
 
       // =========================================================
