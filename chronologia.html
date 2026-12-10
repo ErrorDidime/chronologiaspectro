@@ -469,11 +469,12 @@
         overflow: visible;
       }
 
-      /* Zakładka Postacie + Wykres kołowy partnerów */
+      /* Zakładka Postacie + rozwijane sekcje (Statystyki, Moce, Umiejętności) */
       .characters-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 16px;
+        align-items: start;
       }
 
       @media (max-width: 900px) {
@@ -512,6 +513,103 @@
         padding: 3px 10px;
         font-size: 12px;
         font-weight: 700;
+      }
+
+      .char-section-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .char-sec-btn {
+        flex: 1;
+        min-width: 96px;
+        border: 1px solid var(--line);
+        background: var(--bg-deep);
+        color: var(--muted);
+        padding: 7px 11px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+      }
+
+      .char-sec-btn:hover {
+        color: var(--text);
+        border-color: #6d28d9;
+        transform: translateY(-1px);
+      }
+
+      .char-sec-btn.active {
+        background: var(--panel-2);
+        color: var(--text);
+        border-color: #d8b4fe;
+        box-shadow: 0 0 12px rgba(192, 132, 252, 0.25);
+      }
+
+      .char-sec-caret {
+        font-size: 10px;
+        opacity: 0.85;
+      }
+
+      .char-sec-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-top: 4px;
+        border-top: 1px solid var(--line);
+      }
+
+      .char-info-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .char-info-item {
+        background: var(--bg-deep);
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--char-accent, #a78bfa);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+
+      .char-info-item-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+
+      .char-info-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .char-info-tag {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        color: #ddd6fe;
+      }
+
+      .char-info-desc {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--text);
+        line-height: 1.5;
+        white-space: pre-line;
       }
 
       .char-breakdown {
@@ -1794,8 +1892,8 @@
           <div>
             <h2>Postacie</h2>
             <p>
-              Liczba fabuł na postać, wykres kołowy z kim najczęściej pisali
-              oraz statystyki wspólnych wątków.
+              Rozwijane karty postaci: statystyki fabuł, wykres kołowy partnerów,
+              moce oraz umiejętności.
             </p>
           </div>
           <button type="button" class="hub-open-btn" data-jump="characters">
@@ -1907,11 +2005,10 @@
       <div class="notes-toolbar">
         <div>
           <h2 style="margin:0 0 4px;font-size:18px;">
-            Postacie — statystyki fabuł
+            Postacie — karty i statystyki
           </h2>
           <div class="sub">
-            Liczba fabuł dla każdej postaci oraz wykres kołowy, z kim
-            najczęściej pisali.
+            Kliknij wybrany guzik przy postaci, aby rozwinąć Statystyki, Moce lub Umiejętności.
           </div>
         </div>
       </div>
@@ -2099,6 +2196,126 @@
 
       // Link CSV do zakładki "Rzemioslo" w Google Sheets
       const CRAFT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?gid=1510456182&single=true&output=csv";
+
+      // Link CSV do opublikowanej zakładki z mocami i umiejętnościami postaci
+      // Kolumny: Postac, Kategoria, Nazwa, Tag, Czas Trwania, Czas odpoczynku, Opis
+      const CHARACTER_LORE_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?gid=558352874&single=true&output=csv";
+
+      // Dane zapasowe mocy i umiejętności postaci (nadpisywane dla danej postaci po podpięciu arkusza CSV)
+      const CHARACTER_LORE_DATA = {
+        "Molly": {
+          moce: [
+            {
+              name: "Moc do uzupełnienia",
+              tag: "Moc",
+              duration: "—",
+              cooldown: "—",
+              desc: "Tutaj wpisz opis mocy Molly lub uzupełnij w arkuszu."
+            }
+          ],
+          umiejetnosci: [
+            { name: "Alchemia", tag: "Rzemiosło", desc: "Wytwarzanie eliksirów i trucizn (Moździerz, Palnik)." }
+          ]
+        },
+        "Dee Dee": {
+          moce: [
+            {
+              name: "Moc do uzupełnienia",
+              tag: "Moc",
+              duration: "—",
+              cooldown: "—",
+              desc: "Tutaj wpisz opis mocy Dee Dee lub uzupełnij w arkuszu."
+            }
+          ],
+          umiejetnosci: [
+            { name: "Zaklinanie", tag: "Rzemiosło", desc: "Podstawowe formuły zaklinania." }
+          ]
+        },
+        "Lou": {
+          moce: [
+            {
+              name: "Moc do uzupełnienia",
+              tag: "Moc",
+              duration: "—",
+              cooldown: "—",
+              desc: "Tutaj wpisz opis mocy Lou lub uzupełnij w arkuszu."
+            }
+          ],
+          umiejetnosci: [
+            { name: "Zaklinanie", tag: "Rzemiosło", desc: "Formuły podstawowe, zaklinaczy oraz mistrzowskie." }
+          ]
+        },
+        "Eliot": {
+          moce: [
+            {
+              name: "Moc do uzupełnienia",
+              tag: "Moc",
+              duration: "—",
+              cooldown: "—",
+              desc: "Tutaj wpisz opis mocy Eliota lub uzupełnij w arkuszu."
+            }
+          ],
+          umiejetnosci: [
+            { name: "Zaklinanie", tag: "Rzemiosło", desc: "Formuły podstawowe, zaklinaczy oraz mistrzowskie." }
+          ]
+        },
+        "Emory": {
+          moce: [
+            {
+              name: "Moc do uzupełnienia",
+              tag: "Moc",
+              duration: "—",
+              cooldown: "—",
+              desc: "Tutaj wpisz opis mocy Emory'ego lub uzupełnij w arkuszu."
+            }
+          ],
+          umiejetnosci: [
+            { name: "Umiejętność do uzupełnienia", tag: "Umiejętność", desc: "Tutaj wpisz opis umiejętności Emory'ego lub uzupełnij w arkuszu." }
+          ]
+        },
+        "Quaxo": {
+          moce: [
+            {
+              name: "Moc do uzupełnienia",
+              tag: "Moc",
+              duration: "—",
+              cooldown: "—",
+              desc: "Tutaj wpisz opis mocy Quaxo lub uzupełnij w arkuszu."
+            }
+          ],
+          umiejetnosci: [
+            { name: "Umiejętność do uzupełnienia", tag: "Umiejętność", desc: "Tutaj wpisz opis umiejętności Quaxo lub uzupełnij w arkuszu." }
+          ]
+        },
+        "Lambert": {
+          moce: [
+            {
+              name: "Moc do uzupełnienia",
+              tag: "Moc",
+              duration: "—",
+              cooldown: "—",
+              desc: "Tutaj wpisz opis mocy Lamberta lub uzupełnij w arkuszu."
+            }
+          ],
+          umiejetnosci: [
+            { name: "Umiejętność do uzupełnienia", tag: "Umiejętność", desc: "Tutaj wpisz opis umiejętności Lamberta lub uzupełnij w arkuszu." }
+          ]
+        },
+        "Nora": {
+          moce: [
+            {
+              name: "Moc do uzupełnienia",
+              tag: "Moc",
+              duration: "—",
+              cooldown: "—",
+              desc: "Tutaj wpisz opis mocy Nory lub uzupełnij w arkuszu."
+            }
+          ],
+          umiejetnosci: [
+            { name: "Alchemia", tag: "Rzemiosło", desc: "Wytwarzanie eliksirów i mieszanek (Moździerz, Palnik)." }
+          ]
+        }
+      };
 
       const CRAFT_THREADS = [
         {
@@ -3111,6 +3328,9 @@
       };
       let cutoffValue = Number.isFinite(DEFAULT_CUTOFF) ? DEFAULT_CUTOFF : null;
 
+      // Stan rozwijanych sekcji dla każdej postaci ("stats" | "powers" | "skills" | null)
+      const charExpandedSectionMap = new Map();
+
       // Stan zakładki Relacje
       let circleRadius = 340;
       let relationsNetwork = null;
@@ -3608,6 +3828,80 @@
             headers.forEach((h, idx) => { obj[h] = r[idx] ?? ""; });
             return obj;
           });
+      }
+
+      function normalizeLoreCategory(rawCat) {
+        const clean = String(rawCat || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .trim();
+
+        if (clean.startsWith("moc")) return "moce";
+        if (clean.startsWith("umiejetn")) return "umiejetnosci";
+        return "";
+      }
+
+      function applyLoreRowsToData(rows) {
+        const merged = {};
+        MAIN_CHARACTERS.forEach((c) => {
+          const fallback = CHARACTER_LORE_DATA[c.name] || { moce: [], umiejetnosci: [] };
+          merged[c.name] = {
+            moce: [...(fallback.moce || [])],
+            umiejetnosci: [...(fallback.umiejetnosci || [])]
+          };
+        });
+
+        const sheetsByChar = new Map();
+
+        rows.forEach((r) => {
+          const rawChar = (r.postac || r.postacie || r.imie || "").trim();
+          const charName = mainCanonicalMap.get(rawChar.toLowerCase()) || rawChar;
+          const bucket = normalizeLoreCategory(r.kategoria || r.typ || r.rodzaj);
+          const name = (r.nazwa || r.tytul || "").trim();
+          const tag = (r.tag || r.tagi || "").trim();
+          const duration = (r["czas trwania"] || r.czastrwania || r.czas_trwania || r.trwanie || "").trim();
+          const cooldown = (r["czas odpoczynku"] || r.czasodpoczynku || r.czas_odpoczynku || r.odpoczynek || "").trim();
+          const desc = (r.opis || r.tresc || "").trim();
+
+          if (!charName || !bucket || !name) return;
+
+          if (!sheetsByChar.has(charName)) {
+            sheetsByChar.set(charName, { moce: [], umiejetnosci: [] });
+          }
+
+          if (bucket === "moce") {
+            sheetsByChar.get(charName).moce.push({ name, tag, duration, cooldown, desc });
+          } else {
+            sheetsByChar.get(charName).umiejetnosci.push({ name, tag, desc });
+          }
+        });
+
+        sheetsByChar.forEach((data, charName) => {
+          merged[charName] = {
+            moce: data.moce.length ? data.moce : (merged[charName]?.moce || []),
+            umiejetnosci: data.umiejetnosci.length ? data.umiejetnosci : (merged[charName]?.umiejetnosci || [])
+          };
+        });
+
+        Object.keys(merged).forEach((k) => {
+          CHARACTER_LORE_DATA[k] = merged[k];
+        });
+      }
+
+      async function loadCharacterLoreData() {
+        if (!CHARACTER_LORE_CSV_URL) return;
+        try {
+          const res = await fetch(CHARACTER_LORE_CSV_URL, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          const rows = parseCSV(text);
+          if (rows.length > 0) {
+            applyLoreRowsToData(rows);
+          }
+        } catch (err) {
+          console.warn("Nie udało się pobrać mocy i umiejętności z arkusza:", err);
+        }
       }
 
       function normalizeLevelName(rawLevel) {
@@ -4109,38 +4403,115 @@
           const activeCount = charScenes.filter((s) => s.status === "w trakcie").length;
           const planCount = charScenes.filter((s) => s.status === "plan").length;
 
-          const partnersCount = new Map();
-          charScenes.forEach((s) => {
-            const others = [
-              ...s.postacie.filter((p) => p !== char.name),
-              ...s.goscie
-            ];
-            others.forEach((otherName) => {
-              partnersCount.set(otherName, (partnersCount.get(otherName) || 0) + 1);
+          const activeSection = charExpandedSectionMap.get(char.name) || null;
+          const lore = CHARACTER_LORE_DATA[char.name] || { moce: [], umiejetnosci: [] };
+
+          let expandedHtml = "";
+
+          if (activeSection === "stats") {
+            const partnersCount = new Map();
+            charScenes.forEach((s) => {
+              const others = [
+                ...s.postacie.filter((p) => p !== char.name),
+                ...s.goscie
+              ];
+              others.forEach((otherName) => {
+                partnersCount.set(otherName, (partnersCount.get(otherName) || 0) + 1);
+              });
             });
-          });
 
-          const topPartners = Array.from(partnersCount.entries())
-            .sort((a, b) => b[1] - a[1]);
+            const topPartners = Array.from(partnersCount.entries())
+              .sort((a, b) => b[1] - a[1]);
 
-          const totalPartnerLinks = topPartners.reduce((acc, [, count]) => acc + count, 0);
+            const totalPartnerLinks = topPartners.reduce((acc, [, count]) => acc + count, 0);
 
-          const legendHtml = topPartners.length
-            ? topPartners.map(([name, count], idx) => {
-                const color = getPartnerColor(name, idx);
-                const pct = totalPartnerLinks > 0 ? Math.round((count / totalPartnerLinks) * 100) : 0;
-                return `
-                  <div class="pie-legend-item" title="${escapeHtml(name)}: ${count} (${pct}%)">
-                    ${createColorSparkBadge(color, 11)}
-                    <span>${escapeHtml(name)}: <strong>${count}</strong> (${pct}%)</span>
+            const legendHtml = topPartners.length
+              ? topPartners.map(([name, count], idx) => {
+                  const color = getPartnerColor(name, idx);
+                  const pct = totalPartnerLinks > 0 ? Math.round((count / totalPartnerLinks) * 100) : 0;
+                  return `
+                    <div class="pie-legend-item" title="${escapeHtml(name)}: ${count} (${pct}%)">
+                      ${createColorSparkBadge(color, 11)}
+                      <span>${escapeHtml(name)}: <strong>${count}</strong> (${pct}%)</span>
+                    </div>
+                  `;
+                }).join("")
+              : `<span class="detail-empty">Brak wspólnych scen z innymi postaciami.</span>`;
+
+            const partnersChipsHtml = topPartners.length
+              ? topPartners.map(([name, count]) => `<span class="partner-chip">${escapeHtml(name)} (${count})</span>`).join("")
+              : `<span class="detail-empty">Brak wspólnych fabuł z innymi postaciami.</span>`;
+
+            expandedHtml = `
+              <div class="char-sec-panel">
+                <div class="char-breakdown">
+                  Zakończone: <strong>${doneCount}</strong> • W trakcie: <strong>${activeCount}</strong> • Zaplanowane: <strong>${planCount}</strong>
+                </div>
+
+                <div class="char-chart-row">
+                  <div class="pie-wrap">
+                    ${createPartnersPieSvg(topPartners)}
                   </div>
-                `;
-              }).join("")
-            : `<span class="detail-empty">Brak wspólnych scen z innymi postaciami.</span>`;
+                  <div class="pie-legend">
+                    ${legendHtml}
+                  </div>
+                </div>
 
-          const partnersChipsHtml = topPartners.length
-            ? topPartners.map(([name, count]) => `<span class="partner-chip">${escapeHtml(name)} (${count})</span>`).join("")
-            : `<span class="detail-empty">Brak wspólnych fabuł z innymi postaciami.</span>`;
+                <div>
+                  <span class="detail-label">Najczęściej pisali razem</span>
+                  <div class="partner-list">${partnersChipsHtml}</div>
+                </div>
+              </div>
+            `;
+          } else if (activeSection === "powers") {
+            const powers = lore.moce || [];
+            expandedHtml = `
+              <div class="char-sec-panel">
+                <div class="char-info-list">
+                  ${powers.length
+                    ? powers.map((p) => {
+                        const metaParts = [];
+                        if (p.duration) metaParts.push(`<strong>Czas Trwania:</strong> ${escapeHtml(p.duration)}`);
+                        if (p.cooldown) metaParts.push(`<strong>Czas odpoczynku:</strong> ${escapeHtml(p.cooldown)}`);
+                        const metaHtml = metaParts.length
+                          ? `<div class="char-breakdown" style="margin-bottom:6px;">${metaParts.join(" • ")}</div>`
+                          : "";
+
+                        return `
+                          <div class="char-info-item" style="--char-accent:${escapeAttr(char.color)}">
+                            <div class="char-info-item-head">
+                              <span class="char-info-title">${escapeHtml(p.name)}</span>
+                              ${p.tag ? `<span class="char-info-tag">${escapeHtml(p.tag)}</span>` : ""}
+                            </div>
+                            ${metaHtml}
+                            ${p.desc ? `<p class="char-info-desc">${escapeHtml(p.desc)}</p>` : ""}
+                          </div>
+                        `;
+                      }).join("")
+                    : `<p class="detail-empty" style="margin:0;">Brak wpisanych mocy dla tej postaci.</p>`}
+                </div>
+              </div>
+            `;
+          } else if (activeSection === "skills") {
+            const skills = lore.umiejetnosci || [];
+            expandedHtml = `
+              <div class="char-sec-panel">
+                <div class="char-info-list">
+                  ${skills.length
+                    ? skills.map((sk) => `
+                        <div class="char-info-item" style="--char-accent:${escapeAttr(char.color)}">
+                          <div class="char-info-item-head">
+                            <span class="char-info-title">${escapeHtml(sk.name)}</span>
+                            ${sk.tag ? `<span class="char-info-tag">${escapeHtml(sk.tag)}</span>` : ""}
+                          </div>
+                          ${sk.desc ? `<p class="char-info-desc">${escapeHtml(sk.desc)}</p>` : ""}
+                        </div>
+                      `).join("")
+                    : `<p class="detail-empty" style="margin:0;">Brak wpisanych umiejętności dla tej postaci.</p>`}
+                </div>
+              </div>
+            `;
+          }
 
           return `
             <article class="char-stat-card">
@@ -4152,26 +4523,50 @@
                 <span class="char-count-badge">Fabuły: ${totalCount}</span>
               </div>
 
-              <div class="char-breakdown">
-                Zakończone: <strong>${doneCount}</strong> • W trakcie: <strong>${activeCount}</strong> • Zaplanowane: <strong>${planCount}</strong>
+              <div class="char-section-tabs" role="group" aria-label="Sekcje postaci ${escapeAttr(char.name)}">
+                <button
+                  type="button"
+                  class="char-sec-btn ${activeSection === "stats" ? "active" : ""}"
+                  data-char-name="${escapeAttr(char.name)}"
+                  data-char-sec="stats"
+                >
+                  <span>Statystyki</span>
+                  <span class="char-sec-caret">${activeSection === "stats" ? "▲" : "▼"}</span>
+                </button>
+                <button
+                  type="button"
+                  class="char-sec-btn ${activeSection === "powers" ? "active" : ""}"
+                  data-char-name="${escapeAttr(char.name)}"
+                  data-char-sec="powers"
+                >
+                  <span>Moce</span>
+                  <span class="char-sec-caret">${activeSection === "powers" ? "▲" : "▼"}</span>
+                </button>
+                <button
+                  type="button"
+                  class="char-sec-btn ${activeSection === "skills" ? "active" : ""}"
+                  data-char-name="${escapeAttr(char.name)}"
+                  data-char-sec="skills"
+                >
+                  <span>Umiejętności</span>
+                  <span class="char-sec-caret">${activeSection === "skills" ? "▲" : "▼"}</span>
+                </button>
               </div>
 
-              <div class="char-chart-row">
-                <div class="pie-wrap">
-                  ${createPartnersPieSvg(topPartners)}
-                </div>
-                <div class="pie-legend">
-                  ${legendHtml}
-                </div>
-              </div>
-
-              <div>
-                <span class="detail-label">Najczęściej pisali razem</span>
-                <div class="partner-list">${partnersChipsHtml}</div>
-              </div>
+              ${expandedHtml}
             </article>
           `;
         }).join("");
+
+        grid.querySelectorAll(".char-sec-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cName = btn.dataset.charName;
+            const sec = btn.dataset.charSec;
+            const current = charExpandedSectionMap.get(cName) || null;
+            charExpandedSectionMap.set(cName, current === sec ? null : sec);
+            renderCharactersStats();
+          });
+        });
       }
 
       function renderTagBar(barId, baseTags, selectedTag, onSelectTag) {
@@ -5386,6 +5781,7 @@
         wishlistData = await loadOptionalNotes(WISHLIST_CSV_URL, SAMPLE_WISHLIST, "wishlistStatus", "Lista życzeń");
         ideasData = await loadOptionalNotes(IDEAS_CSV_URL, SAMPLE_IDEAS, "ideasStatus", "Pomysły na fabuły");
         await loadCraftData();
+        await loadCharacterLoreData();
 
         renderAll();
       }
