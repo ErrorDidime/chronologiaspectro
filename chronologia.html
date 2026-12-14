@@ -2025,7 +2025,7 @@
         </div>
       </div>
     </section>
-    
+
     <!-- 2. CHRONOLOGIA -->
     <section class="view-section" id="view-timeline">
       <div class="workspace">
@@ -4556,16 +4556,22 @@ const HOME_PLAYER_GROUPS = [
         return 34 + trackIndex * trackSpacing;
       }
 
-      function renderHome() {
+     function renderHome() {
         const statsEl = document.getElementById("homeStats");
         const activeListEl = document.getElementById("homeActiveScenes");
         const previewListEl = document.getElementById("homeNotesPreview");
         const playerFiltersEl = document.getElementById("homePlayerFilters");
 
-        const total = scenesData.length;
-        const inProg = scenesData.filter((s) => s.status === "w trakcie").length;
-        const planned = scenesData.filter((s) => s.status === "plan").length;
-        const done = scenesData.filter((s) => s.status === "zakończona").length;
+        const selectedGroup = HOME_PLAYER_GROUPS.find((g) => g.name === activeHomePlayerFilter) || null;
+
+        const statsScenes = selectedGroup
+          ? scenesData.filter((s) => s.postacie.some((p) => selectedGroup.characters.includes(p)))
+          : scenesData;
+
+        const total = statsScenes.length;
+        const inProg = statsScenes.filter((s) => s.status === "w trakcie").length;
+        const planned = statsScenes.filter((s) => s.status === "plan").length;
+        const done = statsScenes.filter((s) => s.status === "zakończona").length;
 
         statsEl.innerHTML = `
           <div class="stat-pill"><strong>${total}</strong>Wszystkich scen</div>
@@ -4600,8 +4606,6 @@ const HOME_PLAYER_GROUPS = [
             playerFiltersEl.appendChild(btn);
           });
         }
-
-        const selectedGroup = HOME_PLAYER_GROUPS.find((g) => g.name === activeHomePlayerFilter) || null;
 
         const inProgressScenes = [...scenesData]
           .filter((s) => s.status === "w trakcie")
@@ -6127,4 +6131,4 @@ const HOME_PLAYER_GROUPS = [
       init();
     </script>
   </body>
-</html> 
+</html>
