@@ -95,6 +95,14 @@
         font-weight: 700;
         letter-spacing: 0.4px;
         text-transform: uppercase;
+        cursor: pointer;
+        transition: transform 0.14s ease, border-color 0.15s ease, filter 0.15s ease;
+      }
+
+      .brand-logo-wrap:hover {
+        transform: translateY(-1px);
+        border-color: #d8b4fe;
+        filter: brightness(1.08);
       }
 
       .brand-logo-wrap.has-svg {
@@ -224,7 +232,25 @@
         color: var(--muted);
         margin-top: 8px;
       }
+.home-active-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
 
+      .home-active-head h3 {
+        margin: 0;
+      }
+
+      .home-player-filters {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
       .legend {
         display: flex;
         flex-wrap: wrap;
@@ -312,69 +338,11 @@
       }
 
       /* Strona główna / Hub */
-      .hub-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
-        margin-bottom: 20px;
-      }
-
-      @media (max-width: 960px) {
-        .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      }
-
-      @media (max-width: 560px) {
-        .hub-grid { grid-template-columns: 1fr; }
-      }
-
-      .hub-card {
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 14px;
-        transition: border-color 0.15s ease, transform 0.14s ease;
-      }
-
-      .hub-card:hover {
-        border-color: #6d28d9;
-        transform: translateY(-2px);
-      }
-
-      .hub-card h2 {
-        margin: 0 0 6px;
-        font-size: 15px;
-      }
-
-      .hub-card p {
-        margin: 0;
-        font-size: 12.5px;
-        color: var(--muted);
-      }
-
-      .hub-open-btn {
-        align-self: flex-start;
-        border: 1px solid #6d28d9;
-        background: var(--panel-2);
-        color: var(--text);
-        padding: 7px 12px;
-        border-radius: 8px;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-
-      .hub-open-btn:hover {
-        border-color: #d8b4fe;
-      }
-
       .hub-panels {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 18px;
+        align-items: start;
       }
 
       @media (max-width: 900px) {
@@ -389,29 +357,76 @@
       }
 
       .box-card h3 {
-        margin: 0 0 12px;
-        font-size: 15px;
+        margin: 0 0 14px;
+        font-size: 16px;
       }
 
       .stats-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin-bottom: 14px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      @media (min-width: 600px) {
+        .stats-row {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
       }
 
       .stat-pill {
         background: var(--bg-deep);
         border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 8px 12px;
-        font-size: 12px;
+        border-radius: 12px;
+        padding: 13px 14px;
+        font-size: 12.5px;
+        color: var(--muted);
       }
 
       .stat-pill strong {
-        font-size: 15px;
+        font-size: 22px;
+        line-height: 1.15;
+        margin-bottom: 4px;
         display: block;
+        color: #f3e8ff;
+      }
+
+      .active-scenes-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      @media (max-width: 560px) {
+        .active-scenes-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .active-scene-tile {
+        background: var(--bg-deep);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 15px 14px;
+        min-height: 148px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+        transition: border-color 0.14s ease, transform 0.12s ease;
+      }
+
+      .active-scene-tile:hover {
+        border-color: #6d28d9;
+        transform: translateY(-2px);
+      }
+
+      .active-scene-tile-title {
+        font-size: 13.5px;
+        font-weight: 700;
         color: var(--text);
+        line-height: 1.38;
       }
 
       .mini-list {
@@ -1907,7 +1922,10 @@
               <div
                 class="brand-logo-wrap"
                 id="brandLogoPlaceholder"
-                title="Tutaj załaduje się plik SVG z GitHuba"
+                role="button"
+                tabindex="0"
+                aria-label="Przejdź na stronę główną"
+                title="Kliknij, aby wrócić na stronę główną"
               >
                 SVG LOGO PLACEHOLDER
               </div>
@@ -1989,103 +2007,16 @@
       </div>
     </header>
 
-    <!-- 1. STRONA GŁÓWNA / HUB -->
+   <!-- 1. STRONA GŁÓWNA / HUB -->
     <section class="view-section active" id="view-home">
-      <div class="hub-grid">
-        <div class="hub-card">
-          <div>
-            <h2>Chronologia</h2>
-            <p>
-              Oś czasu dla 8 głównych linii, iskry, gradientowe mostki, linia
-              przeszłości #0 oraz nieprzekraczalna linia.
-            </p>
-          </div>
-          <button type="button" class="hub-open-btn" data-jump="timeline">
-            Otwórz chronologię →
-          </button>
-        </div>
-
-        <div class="hub-card">
-          <div>
-            <h2>Postacie</h2>
-            <p>
-              Rozwijane karty postaci: statystyki fabuł, wykres kołowy partnerów,
-              moce oraz umiejętności.
-            </p>
-          </div>
-          <button type="button" class="hub-open-btn" data-jump="characters">
-            Otwórz postacie →
-          </button>
-        </div>
-
-        <div class="hub-card">
-          <div>
-            <h2>Lista życzeń</h2>
-            <p>
-              Zmiany systemu, umiejętności, bestie, magiczne przedmioty oraz
-              tagi dla każdej postaci.
-            </p>
-          </div>
-          <button type="button" class="hub-open-btn" data-jump="wishlist">
-            Otwórz listę życzeń →
-          </button>
-        </div>
-
-        <div class="hub-card">
-          <div>
-            <h2>Pomysły na fabuły</h2>
-            <p>Zdarzenia, wątki, tło fabularne oraz tagi dla każdej postaci.</p>
-          </div>
-          <button type="button" class="hub-open-btn" data-jump="ideas">
-            Otwórz pomysły →
-          </button>
-        </div>
-
-        <div class="hub-card">
-          <div>
-            <h2>Relacje</h2>
-            <p>
-              Interaktywna mapa powiązań w okręgu oraz przegląd wszystkich
-              relacji wybranej postaci.
-            </p>
-          </div>
-          <button type="button" class="hub-open-btn" data-jump="relations">
-            Otwórz relacje →
-          </button>
-        </div>
-
-        <div class="hub-card">
-          <div>
-            <h2>Rzemiosło</h2>
-            <p>
-              Punkty składników, energia magiczna, wyliczenie na co stać
-              rzemieślników oraz zakładki Eliksiry i Formuły.
-            </p>
-          </div>
-          <button type="button" class="hub-open-btn" data-jump="craft">
-            Otwórz rzemiosło →
-          </button>
-        </div>
-
-        <div class="hub-card">
-          <div>
-            <h2>Notatki</h2>
-            <p>
-              Kafelki notatek oraz duży podgląd wybranej notatki z przewijaniem
-              po prawej stronie.
-            </p>
-          </div>
-          <button type="button" class="hub-open-btn" data-jump="notes">
-            Otwórz notatki →
-          </button>
-        </div>
-      </div>
-
       <div class="hub-panels">
         <div class="box-card">
-          <h3>Stan chronologii i trwające fabuły</h3>
+          <div class="home-active-head">
+            <h3>Stan chronologii i trwające fabuły</h3>
+            <div class="home-player-filters" id="homePlayerFilters" role="group" aria-label="Filtr trwających fabuł według graczki"></div>
+          </div>
           <div class="stats-row" id="homeStats"></div>
-          <div class="mini-list" id="homeActiveScenes"></div>
+          <div class="active-scenes-grid" id="homeActiveScenes"></div>
         </div>
 
         <div class="box-card">
@@ -2094,7 +2025,7 @@
         </div>
       </div>
     </section>
-
+    
     <!-- 2. CHRONOLOGIA -->
     <section class="view-section" id="view-timeline">
       <div class="workspace">
@@ -2373,6 +2304,14 @@
       // Opcjonalny link eksportu czystego tekstu z Dokumentu Google (bez Apps Script):
       // np. "https://docs.google.com/document/d/TWOJE_ID_DOKUMENTU/export?format=txt"
       const DOC_NOTES_TXT_URL = "https://docs.google.com/document/d/1_Wsy04PIMYhinVWU_x0MMPsC8KUZlPlSK2HIoU0mDzQ/export?format=txt";
+
+const HOME_PLAYER_GROUPS = [
+        { name: "Izabela", characters: ["Lou", "Emory", "Nora"], color: "#ec4899" },
+        { name: "Marianna", characters: ["Eliot", "Lambert", "Quaxo"], color: "#a855f7" },
+        { name: "Dominika", characters: ["Dee Dee", "Molly"], color: "#22c55e" }
+      ];
+
+      let activeHomePlayerFilter = "ALL";
 
       const SAMPLE_CUSTOM_NOTES = [
         {
@@ -3542,9 +3481,20 @@
       const pastOverlayEl = document.getElementById("pastOverlay");
       const timelineBarEl = document.getElementById("timelineBar");
       const sheetEditBtnEl = document.getElementById("sheetEditBtn");
+      const logoPlaceholderEl = document.getElementById("brandLogoPlaceholder");
 
       if (sheetEditBtnEl && GOOGLE_SHEET_EDIT_URL) {
         sheetEditBtnEl.href = GOOGLE_SHEET_EDIT_URL;
+      }
+
+      if (logoPlaceholderEl) {
+        logoPlaceholderEl.addEventListener("click", () => setView("home"));
+        logoPlaceholderEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setView("home");
+          }
+        });
       }
 
       cutoffInputEl.value = cutoffValue !== null ? String(cutoffValue) : "";
@@ -3568,10 +3518,6 @@
 
       document.querySelectorAll(".nav-tab").forEach((btn) => {
         btn.addEventListener("click", () => setView(btn.dataset.view));
-      });
-
-      document.querySelectorAll("[data-jump]").forEach((btn) => {
-        btn.addEventListener("click", () => setView(btn.dataset.jump));
       });
 
       document.querySelectorAll(".craft-subtab").forEach((btn) => {
@@ -3656,6 +3602,12 @@
             }, 2200);
           }
         });
+      }
+
+      function openCustomNoteById(noteId) {
+        activeFilter = "ALL";
+        selectedCustomNoteId = noteId;
+        setView("notes");
       }
 
       function normalizeLookupName(str) {
@@ -4193,7 +4145,9 @@
           const parsed = parseNotesFromText(text);
           if (parsed.length > 0) {
             customNotesData = parsed;
-            selectedCustomNoteId = parsed[0].id;
+            if (!customNotesData.some((n) => n.id === selectedCustomNoteId)) {
+              selectedCustomNoteId = parsed[0].id;
+            }
             if (statusEl) {
               statusEl.textContent = `Załadowano ${parsed.length} notatek z dokumentu.`;
             }
@@ -4606,6 +4560,7 @@
         const statsEl = document.getElementById("homeStats");
         const activeListEl = document.getElementById("homeActiveScenes");
         const previewListEl = document.getElementById("homeNotesPreview");
+        const playerFiltersEl = document.getElementById("homePlayerFilters");
 
         const total = scenesData.length;
         const inProg = scenesData.filter((s) => s.status === "w trakcie").length;
@@ -4619,22 +4574,58 @@
           <div class="stat-pill"><strong>${done}</strong>Zakończonych</div>
         `;
 
+        if (playerFiltersEl) {
+          playerFiltersEl.innerHTML = "";
+
+          const allBtn = document.createElement("button");
+          allBtn.type = "button";
+          allBtn.className = `filter-btn ${activeHomePlayerFilter === "ALL" ? "active" : ""}`;
+          allBtn.textContent = "Wszyscy";
+          allBtn.onclick = () => {
+            activeHomePlayerFilter = "ALL";
+            renderHome();
+          };
+          playerFiltersEl.appendChild(allBtn);
+
+          HOME_PLAYER_GROUPS.forEach((grp) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `filter-btn ${activeHomePlayerFilter === grp.name ? "active" : ""}`;
+            btn.title = `Postacie: ${grp.characters.join(", ")}`;
+            btn.innerHTML = `${createColorSparkBadge(grp.color, 11)}${escapeHtml(grp.name)}`;
+            btn.onclick = () => {
+              activeHomePlayerFilter = activeHomePlayerFilter === grp.name ? "ALL" : grp.name;
+              renderHome();
+            };
+            playerFiltersEl.appendChild(btn);
+          });
+        }
+
+        const selectedGroup = HOME_PLAYER_GROUPS.find((g) => g.name === activeHomePlayerFilter) || null;
+
         const inProgressScenes = [...scenesData]
           .filter((s) => s.status === "w trakcie")
+          .filter((s) => {
+            if (!selectedGroup) return true;
+            return s.postacie.some((p) => selectedGroup.characters.includes(p));
+          })
           .sort((a, b) => b.kolejnosc - a.kolejnosc);
 
         activeListEl.innerHTML = "";
         if (inProgressScenes.length === 0) {
-          activeListEl.innerHTML = `<div class="mini-item"><div class="mini-item-main"><span class="detail-empty">Brak scen aktualnie oznaczonych jako „w trakcie”.</span></div></div>`;
+          const emptyMsg = selectedGroup
+            ? `Brak trwających fabuł dla postaci: ${selectedGroup.characters.join(", ")}.`
+            : "Brak scen aktualnie oznaczonych jako „w trakcie”.";
+          activeListEl.innerHTML = `<div class="active-scene-tile" style="grid-column:1/-1;min-height:auto;"><span class="detail-empty">${escapeHtml(emptyMsg)}</span></div>`;
         } else {
           inProgressScenes.forEach((s) => {
             const accent = getSceneAccentColor(s);
             const neon = lightenHex(accent, 0.55);
             const itemEl = document.createElement("div");
-            itemEl.className = "mini-item";
+            itemEl.className = "active-scene-tile";
             itemEl.innerHTML = `
               <div class="mini-item-main">
-                <div><strong>#${escapeHtml(s.kolejnoscLabel)}</strong> — ${escapeHtml(s.tytul)}</div>
+                <div class="active-scene-tile-title">#${escapeHtml(s.kolejnoscLabel)} — ${escapeHtml(s.tytul)}</div>
                 <div class="mini-item-meta">${escapeHtml([...s.postacie, ...s.goscie].join(", ") || "Bez uczestników")}</div>
               </div>
             `;
@@ -4665,8 +4656,24 @@
         }
 
         const combinedPreview = [
-          ...wishlistData.slice(0, 2).map((w, idx) => ({ kind: "Życzenie", targetView: "wishlist", noteIndex: idx, ...w })),
-          ...ideasData.slice(0, 2).map((i, idx) => ({ kind: "Pomysł", targetView: "ideas", noteIndex: idx, ...i }))
+          ...wishlistData.slice(0, 2).map((w, idx) => ({
+            kind: "Życzenie",
+            tytul: w.tytul,
+            meta: w.tagi.join(", ") || "Bez tagów",
+            onClick: () => openNoteInTab("wishlist", idx)
+          })),
+          ...ideasData.slice(0, 2).map((i, idx) => ({
+            kind: "Pomysł",
+            tytul: i.tytul,
+            meta: i.tagi.join(", ") || "Bez tagów",
+            onClick: () => openNoteInTab("ideas", idx)
+          })),
+          ...customNotesData.slice(0, 2).map((n) => ({
+            kind: "Notatka",
+            tytul: n.title,
+            meta: n.content ? n.content.split("\n")[0] : "Notatka z dokumentu",
+            onClick: () => openCustomNoteById(n.id)
+          }))
         ];
 
         const lavenderAccent = "#a78bfa";
@@ -4679,7 +4686,7 @@
           rowEl.innerHTML = `
             <div class="mini-item-main">
               <div><strong>[${escapeHtml(item.kind)}]</strong> ${escapeHtml(item.tytul)}</div>
-              <div class="mini-item-meta">${escapeHtml(item.tagi.join(", ") || "Bez tagów")}</div>
+              <div class="mini-item-meta">${escapeHtml(item.meta)}</div>
             </div>
           `;
 
@@ -4689,7 +4696,7 @@
           jumpBtn.style.setProperty("--btn-color", lavenderAccent);
           jumpBtn.style.setProperty("--btn-neon", lavenderNeon);
           jumpBtn.innerHTML = `${createSmallSparkSvg(lavenderAccent)}<span>Zobacz opis →</span>`;
-          jumpBtn.onclick = () => openNoteInTab(item.targetView, item.noteIndex);
+          jumpBtn.onclick = item.onClick;
 
           rowEl.appendChild(jumpBtn);
           previewListEl.appendChild(rowEl);
@@ -6098,9 +6105,7 @@
           };
         }
 
-        renderAll();
-      }
-const docNotesEditBtn = document.getElementById("docNotesEditBtn");
+        const docNotesEditBtn = document.getElementById("docNotesEditBtn");
         if (docNotesEditBtn) {
           let editHref = DOC_NOTES_EDIT_URL;
           if ((!editHref || editHref.includes("TWOJE_ID_DOKUMENTU")) && DOC_NOTES_TXT_URL) {
@@ -6115,7 +6120,11 @@ const docNotesEditBtn = document.getElementById("docNotesEditBtn");
             docNotesEditBtn.style.display = "none";
           }
         }
+
+        renderAll();
+      }
+
       init();
     </script>
   </body>
-</html>  
+</html> 
