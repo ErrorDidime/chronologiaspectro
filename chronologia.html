@@ -1071,6 +1071,120 @@
         white-space: pre-line;
       }
 
+      /* Zakładka Notatki (kafelki po lewej + duży podgląd ze scrollem po prawej) */
+      .custom-notes-workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr);
+        gap: 18px;
+        align-items: start;
+      }
+
+      @media (max-width: 900px) {
+        .custom-notes-workspace {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .custom-notes-tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      @media (max-width: 560px) {
+        .custom-notes-tiles {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .custom-note-tile {
+        width: 100%;
+        text-align: left;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 14px 15px;
+        color: var(--text);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+      }
+
+      .custom-note-tile:hover {
+        border-color: #6d28d9;
+        transform: translateY(-2px);
+      }
+
+      .custom-note-tile.active {
+        background: var(--panel-2);
+        border-color: #d8b4fe;
+        box-shadow: 0 0 16px rgba(192, 132, 252, 0.28);
+      }
+
+      .custom-note-tile-title {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .custom-note-tile-excerpt {
+        font-size: 12px;
+        color: var(--muted);
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        line-height: 1.45;
+      }
+
+      .custom-note-preview {
+        position: sticky;
+        top: 114px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px 22px;
+        height: calc(100vh - 150px);
+        min-height: 440px;
+        max-height: 760px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      @media (max-width: 900px) {
+        .custom-note-preview {
+          position: static;
+          height: auto;
+          min-height: 280px;
+          max-height: 70vh;
+        }
+      }
+
+      .custom-note-preview-title {
+        margin: 0 0 14px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--line);
+        font-size: 18px;
+        color: var(--text);
+        flex-shrink: 0;
+      }
+
+      .custom-note-preview-body {
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 8px;
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--text);
+        white-space: pre-line;
+      }
+
       /* Zakładka Rzemiosło + Eliksiry + Formuły */
       .craft-hero-bar {
         display: flex;
@@ -1820,6 +1934,9 @@
               <button type="button" class="nav-tab" data-view="craft">
                 Rzemiosło
               </button>
+              <button type="button" class="nav-tab" data-view="notes">
+                Notatki
+              </button>
             </nav>
           </div>
 
@@ -1947,6 +2064,19 @@
           </div>
           <button type="button" class="hub-open-btn" data-jump="craft">
             Otwórz rzemiosło →
+          </button>
+        </div>
+
+        <div class="hub-card">
+          <div>
+            <h2>Notatki</h2>
+            <p>
+              Kafelki notatek oraz duży podgląd wybranej notatki z przewijaniem
+              po prawej stronie.
+            </p>
+          </div>
+          <button type="button" class="hub-open-btn" data-jump="notes">
+            Otwórz notatki →
           </button>
         </div>
       </div>
@@ -2165,6 +2295,44 @@
       <div id="craftContent"></div>
     </section>
 
+    <!-- 8. NOTATKI (KAFELKI PO LEWEJ + PODGLĄD ZE SCROLLEM PO PRAWEJ) -->
+    <section class="view-section" id="view-notes">
+      <div class="notes-toolbar">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h2 style="margin:0 0 4px;font-size:18px;">Notatki</h2>
+            <div class="sub" id="customNotesStatus">
+              Kliknij kafelek notatki, aby otworzyć jej pełny podgląd po prawej stronie.
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <button type="button" class="small-action-btn" id="refreshCustomNotesBtn">
+              Odśwież notatki
+            </button>
+            <a
+              class="sheet-edit-btn"
+              id="docNotesEditBtn"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>Edytuj dokument</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="custom-notes-workspace">
+        <div class="custom-notes-tiles" id="customNotesTiles"></div>
+        <aside class="custom-note-preview" id="customNotePreview">
+          <p class="detail-empty" style="margin:0;">
+            Kliknij dowolny kafelek po lewej stronie, aby wyświetlić treść notatki.
+          </p>
+        </aside>
+      </div>
+    </section>
+
     <!-- POPUP RELACJI (PO KLIKNIĘCIU KONKRETNEJ LINII) -->
     <div id="rpg-popup" role="dialog" aria-modal="true">
       <div class="rpg-popup-card">
@@ -2178,7 +2346,6 @@
     </div>
 
     <div class="hover-label" id="hoverLabel" aria-hidden="true"></div>
-
     <script>
       // Bezpośredni link RAW do pliku SVG z logo w repozytorium na GitHubie
       const GITHUB_SVG_LOGO_URL = "https://raw.githubusercontent.com/ErrorDidime/chronologiaspectro/main/plonmyrazem.svg";
@@ -2200,6 +2367,30 @@
       // Link CSV do opublikowanej zakładki z mocami i umiejętnościami postaci
       // Kolumny: Postac, Kategoria, Nazwa, Tag, Czas Trwania, Czas odpoczynku, Opis
       const CHARACTER_LORE_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?gid=558352874&single=true&output=csv";
+
+      const DOC_NOTES_EDIT_URL = "https://docs.google.com/document/d/1_Wsy04PIMYhinVWU_x0MMPsC8KUZlPlSK2HIoU0mDzQ/edit";
+
+      // Opcjonalny link eksportu czystego tekstu z Dokumentu Google (bez Apps Script):
+      // np. "https://docs.google.com/document/d/TWOJE_ID_DOKUMENTU/export?format=txt"
+      const DOC_NOTES_TXT_URL = "https://docs.google.com/document/d/1_Wsy04PIMYhinVWU_x0MMPsC8KUZlPlSK2HIoU0mDzQ/export?format=txt";
+
+      const SAMPLE_CUSTOM_NOTES = [
+        {
+          id: "note-1",
+          title: "Notatka 1 — Przykładowy wpis z dokumentu",
+          content: "Pierwsza linia bloku staje się tytułem kafelka, a kolejne linie treścią notatki.\n\nPrawy panel ma własny scroll, więc nawet bardzo długa notatka zmieści się wygodnie obok kafelków."
+        },
+        {
+          id: "note-2",
+          title: "Notatka 2 — Rozdzielanie wpisów",
+          content: "Kolejne notatki w dokumencie tekstowym oddzielasz linią złożoną z samych myślników: ---\n\nKażdy taki blok tworzy osobny kafelek po lewej stronie."
+        },
+        {
+          id: "note-3",
+          title: "Notatka 3 — Krótszy wpis testowy",
+          content: "Kliknięcie kafelka podświetla go i ładuje pełny tekst do panelu po prawej."
+        }
+      ];
 
       // Dane zapasowe mocy i umiejętności postaci (nadpisywane dla danej postaci po podpięciu arkusza CSV)
       const CHARACTER_LORE_DATA = {
@@ -3321,6 +3512,8 @@
       let scenesData = [];
       let wishlistData = [...SAMPLE_WISHLIST];
       let ideasData = [...SAMPLE_IDEAS];
+      let customNotesData = [...SAMPLE_CUSTOM_NOTES];
+      let selectedCustomNoteId = SAMPLE_CUSTOM_NOTES[0].id;
       let craftState = {
         statusDate: FALLBACK_CRAFT_STATE.statusDate,
         crafters: [...FALLBACK_CRAFT_STATE.crafters],
@@ -3904,6 +4097,116 @@
         }
       }
 
+      // =========================================================
+      // ZAKŁADKA NOTATKI (KAFELKI + PODGLĄD ZE SCROLLEM PO PRAWEJ)
+      // =========================================================
+      function parseNotesFromText(rawText) {
+        const normalized = String(rawText || "").replace(/\r\n/g, "\n").trim();
+        if (!normalized) return [];
+
+        const blocks = normalized
+          .split(/\n\s*-{3,}\s*\n/g)
+          .map((b) => b.trim())
+          .filter(Boolean);
+
+        return blocks.map((block, idx) => {
+          const lines = block.split("\n");
+          const firstLine = (lines[0] || "").trim();
+          const titleMatch = firstLine.match(/^(?:tytu[łl]|notatka)\s*:\s*(.+)$/i);
+          const title = titleMatch
+            ? titleMatch[1].trim()
+            : (firstLine || `Notatka ${idx + 1}`);
+          const content = lines.slice(1).join("\n").trim();
+
+          return {
+            id: `doc-note-${idx + 1}`,
+            title,
+            content
+          };
+        });
+      }
+
+      function renderCustomNotes() {
+        const tilesEl = document.getElementById("customNotesTiles");
+        const previewEl = document.getElementById("customNotePreview");
+        if (!tilesEl || !previewEl) return;
+
+        if (!customNotesData.length) {
+          tilesEl.innerHTML = `<div class="note-card"><p class="detail-empty">Brak notatek do wyświetlenia.</p></div>`;
+          previewEl.innerHTML = `<p class="detail-empty" style="margin:0;">Brak wybranej notatki.</p>`;
+          return;
+        }
+
+        if (!customNotesData.some((n) => n.id === selectedCustomNoteId)) {
+          selectedCustomNoteId = customNotesData[0].id;
+        }
+
+        tilesEl.innerHTML = customNotesData.map((note) => {
+          const isActive = note.id === selectedCustomNoteId;
+          return `
+            <button
+              type="button"
+              class="custom-note-tile ${isActive ? "active" : ""}"
+              data-custom-note-id="${escapeAttr(note.id)}"
+            >
+              <div class="custom-note-tile-title">
+                ${createColorSparkBadge("#d8b4fe", 11)}
+                <span>${escapeHtml(note.title)}</span>
+              </div>
+              <div class="custom-note-tile-excerpt">${escapeHtml(note.content || "Brak treści")}</div>
+            </button>
+          `;
+        }).join("");
+
+        tilesEl.querySelectorAll("[data-custom-note-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedCustomNoteId = btn.dataset.customNoteId;
+            renderCustomNotes();
+          });
+        });
+
+        const currentNote = customNotesData.find((n) => n.id === selectedCustomNoteId) || customNotesData[0];
+        previewEl.innerHTML = `
+          <h3 class="custom-note-preview-title">${escapeHtml(currentNote.title)}</h3>
+          <div class="custom-note-preview-body">${
+            currentNote.content
+              ? escapeHtml(currentNote.content)
+              : "<span class='detail-empty'>Ta notatka nie ma jeszcze treści.</span>"
+          }</div>
+        `;
+      }
+
+      async function loadCustomNotesData() {
+        const statusEl = document.getElementById("customNotesStatus");
+        if (!DOC_NOTES_TXT_URL) {
+          if (statusEl) {
+            statusEl.textContent = "Tryb podglądu • Wklej link eksportu .txt z Dokumentu Google w DOC_NOTES_TXT_URL.";
+          }
+          return;
+        }
+
+        try {
+          if (statusEl) statusEl.textContent = "Pobieranie notatek z Dokumentu Google...";
+          const res = await fetch(DOC_NOTES_TXT_URL, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          const parsed = parseNotesFromText(text);
+          if (parsed.length > 0) {
+            customNotesData = parsed;
+            selectedCustomNoteId = parsed[0].id;
+            if (statusEl) {
+              statusEl.textContent = `Załadowano ${parsed.length} notatek z dokumentu.`;
+            }
+          } else if (statusEl) {
+            statusEl.textContent = "Dokument jest pusty lub nie zawiera wpisów oddzielonych ---.";
+          }
+        } catch (err) {
+          if (statusEl) {
+            statusEl.textContent = `Nie udało się pobrać dokumentu (${err.message}). Wyświetlam notatki przykładowe.`;
+          }
+        }
+      }
+
       function normalizeLevelName(rawLevel) {
         const cleaned = String(rawLevel || "").trim().replace(/\s+/g, " ");
         if (!cleaned) return "";
@@ -4214,7 +4517,7 @@
         const container = document.getElementById("filterControls");
         container.innerHTML = "";
 
-        if (activeView === "home" || activeView === "characters" || activeView === "relations" || activeView === "craft") return;
+        if (activeView === "home" || activeView === "characters" || activeView === "relations" || activeView === "craft" || activeView === "notes") return;
 
         const allBtn = document.createElement("button");
         allBtn.className = `filter-btn ${activeFilter === "ALL" ? "active" : ""}`;
@@ -5712,6 +6015,9 @@
         if (activeView === "craft") {
           renderCraftTab();
         }
+        if (activeView === "notes") {
+          renderCustomNotes();
+        }
       }
 
       async function loadOptionalNotes(url, fallbackData, statusId, label) {
@@ -5782,11 +6088,34 @@
         ideasData = await loadOptionalNotes(IDEAS_CSV_URL, SAMPLE_IDEAS, "ideasStatus", "Pomysły na fabuły");
         await loadCraftData();
         await loadCharacterLoreData();
+        await loadCustomNotesData();
+
+        const refreshNotesBtn = document.getElementById("refreshCustomNotesBtn");
+        if (refreshNotesBtn) {
+          refreshNotesBtn.onclick = async () => {
+            await loadCustomNotesData();
+            renderCustomNotes();
+          };
+        }
 
         renderAll();
       }
-
+const docNotesEditBtn = document.getElementById("docNotesEditBtn");
+        if (docNotesEditBtn) {
+          let editHref = DOC_NOTES_EDIT_URL;
+          if ((!editHref || editHref.includes("TWOJE_ID_DOKUMENTU")) && DOC_NOTES_TXT_URL) {
+            const idMatch = DOC_NOTES_TXT_URL.match(/\/document\/d\/([^/]+)/);
+            if (idMatch) {
+              editHref = `https://docs.google.com/document/d/${idMatch[1]}/edit`;
+            }
+          }
+          if (editHref && !editHref.includes("TWOJE_ID_DOKUMENTU")) {
+            docNotesEditBtn.href = editHref;
+          } else {
+            docNotesEditBtn.style.display = "none";
+          }
+        }
       init();
     </script>
   </body>
-</html>
+</html>  
