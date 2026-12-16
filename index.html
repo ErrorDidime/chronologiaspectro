@@ -13,6 +13,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
     <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="mindmap.css" />
   </head>
   <body>
     <header>
@@ -40,6 +41,7 @@
               <button type="button" class="nav-tab" data-view="relations">Relacje</button>
               <button type="button" class="nav-tab" data-view="craft">Rzemiosło</button>
               <button type="button" class="nav-tab" data-view="notes">Notatki</button>
+              <button type="button" class="nav-tab" data-view="mindmap">Mapa myśli</button>
             </nav>
           </div>
 
@@ -261,7 +263,56 @@
         </aside>
       </div>
     </section>
+<!-- 9. MAPA MYŚLI -->
+<section class="view-section" id="view-mindmap">
+  <div class="notes-toolbar">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:18px;">Mapa myśli — wspólne węzły i ścieżki</h2>
+        <div class="sub" id="mmStatus">Ładowanie danych...</div>
+      </div>
+      <button type="button" class="small-action-btn" id="mmResetBtn">Wyśrodkuj graf</button>
+    </div>
+  </div>
 
+  <div class="mindmap-workspace">
+    <div class="mindmap-canvas-card">
+      <div class="mindmap-canvas-top">
+        <h3>Graf powiązań</h3>
+        <span class="sub">Przeciągaj lub kliknij węzeł</span>
+      </div>
+      <div id="mindmapGraph"></div>
+      <div class="mindmap-legend">
+        <span><i class="mindmap-dot" style="background:#d8b4fe"></i> Nasza postać</span>
+        <span><i class="mindmap-dot" style="background:#738c96"></i> Postać spoza listy (_X)</span>
+        <span><i class="mindmap-dot" style="background:#7c7396"></i> Pozostałe węzły</span>
+      </div>
+    </div>
+
+    <aside class="mindmap-side">
+      <div class="mindmap-box">
+        <h3>Ścieżki między postaciami</h3>
+        <div class="mindmap-search-grid">
+          <div class="mindmap-search-row">
+            <input type="text" id="mmSearchA" class="mindmap-input" placeholder="Postać A..." autocomplete="off" />
+            <button type="button" class="mindmap-clear-btn" id="mmClearA" title="Wyczyść">×</button>
+          </div>
+          <div class="mindmap-search-row">
+            <input type="text" id="mmSearchB" class="mindmap-input" placeholder="Postać B..." autocomplete="off" />
+            <button type="button" class="mindmap-clear-btn" id="mmClearB" title="Wyczyść">×</button>
+          </div>
+        </div>
+        <div id="mmSummary" class="sub"></div>
+        <div id="mmPaths" class="mindmap-list"></div>
+      </div>
+
+      <div class="mindmap-box">
+        <h3>Wybrany węzeł</h3>
+        <div id="mmDetail" class="sub">Kliknij dowolny węzeł na grafie.</div>
+      </div>
+    </aside>
+  </div>
+</section>
     <!-- POPUP RELACJI -->
     <div id="rpg-popup" role="dialog" aria-modal="true">
       <div class="rpg-popup-card">
@@ -283,5 +334,6 @@
     <script src="craft.js"></script>
     <script src="notes.js"></script>
     <script src="app.js"></script>
+    <script src="mindmap.js"></script>
   </body>
 </html>
