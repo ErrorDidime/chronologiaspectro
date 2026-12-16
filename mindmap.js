@@ -4,15 +4,9 @@ let mindmapIncludeStoryThreads = false;
 let mindmapSkipOtherChars = false;
 let mindmapSkipQuery = "";
 let mindmapExpandedGroups = new Set();
+let mindmapExpandedTier2 = new Set();
 
 // Mapa: znormalizowane id -> { id, label, kind, tierRaw }
-// kind:
-// - "main"     : nasza postać (z MAIN_CHARACTERS)
-// - "external" : Tier X (czyjaś inna postać)
-// - "npc"      : Tier N (NPC / nieaktywna - nie traktowana jako postać w filtrze)
-// - "tier1"    : Tier 1 (Główny węzeł - widoczny w głównym tytule ścieżki)
-// - "tier2"    : Tier 2 (Pośredni - widoczny w "Pośrednie:" po rozwinięciu)
-// - "tiny"     : Tier 3 lub puste (nie postać) - widoczny w "Wątki:" po rozwinięciu
 const mindmapNodeMetaMap = new Map();
 
 function normalizeNodeId(raw) {
@@ -50,7 +44,6 @@ function classifyByTierAndName(rawName, rawTier) {
     return { id, label: cleaned, kind: "tiny", tierRaw: "3" };
   }
 
-  // Puste Tier (lub nieznane): nasza postać albo mały węzeł (wątek)
   if (mainCanon) {
     return { id, label: mainCanon, kind: "main", tierRaw: tier };
   }
@@ -91,8 +84,14 @@ function getMindmapCharKind(nodeId) {
   return getMindmapNodeMeta(nodeId).kind;
 }
 
-// Tylko "main" oraz Tier "X" są traktowane jako postacie przy przycisku "Pomiń postacie".
-// Tier "N" (NPC / postać nieaktywna) celowo NIE jest tu traktowany jako postać.
+function getCascadeTierWeight(nodeId) {
+  const kind = getMindmapCharKind(nodeId);
+  // Postacie (main/external) mają wagę Tier 1
+  if (kind === "main" || kind === "external" || kind === "tier1") return 1;
+  if (kind === "tier2" || kind === "npc") return 2;
+  return 3;
+}
+
 function isMindmapCharacterNode(nodeId) {
   const k = getMindmapCharKind(nodeId);
   return k === "main" || k === "external";
@@ -138,13 +137,11 @@ function rebuildMindmapMetadata(rows) {
     mindmapNodeMetaMap.set(id, { id, label: c.name, kind: "main", tierRaw: "" });
   });
 
-  // 1. Przebieg: rejestrujemy każdy wiersz z jego kolumną Tier (ktoco)
   rows.forEach((r) => {
     if (!r.ktoco) return;
     ensureNodeRegistered(r.ktoco, r.tier ?? "");
   });
 
-  // 2. Przebieg: rejestrujemy pozostałe węzły występujące tylko w kolumnie "wezly"
   rows.forEach((r) => {
     String(r.wezly || "")
       .split(/[,;]+/)
@@ -166,7 +163,6 @@ function parseMindmapCsvText(text) {
   const idxKtoco = headers.findIndex((h) => h === "ktoco" || h === "ktocos");
   const idxWezly = headers.findIndex((h) => h === "węzły" || h === "wezly");
 
-  // Jeśli jest kolumna Tier po lewej od ktoco (np. index 0), a ktoco jest na 1 i wezly na 2:
   const resolvedTierIdx = idxTier >= 0 ? idxTier : (idxKtoco === 1 ? 0 : -1);
   const resolvedKtocoIdx = idxKtoco >= 0 ? idxKtoco : (resolvedTierIdx === 0 ? 1 : 0);
   const resolvedWezlyIdx = idxWezly >= 0 ? idxWezly : resolvedKtocoIdx + 1;
@@ -410,20 +406,31 @@ function resolveSkippedNodeIds(skipText, model) {
   return skippedIds;
 }
 
-// Główny tytuł ścieżki: Postacie (main/X), NPC/nieaktywne (N) oraz Tier 1
-function getMajorTitleNodes(pathIds) {
-  return pathIds.filter((id) => {
-    const k = getMindmapCharKind(id);
-    return k === "main" || k === "external" || k === "npc" || k === "tier1";
-  });
+// Kaskadowy wybór głównej ścieżki:
+// 1) przez Postacie (waga 1) lub Tier 1 (waga 1)
+// 2) jeśli brak -> przez Tier 2 / N (waga 2)
+// 3) jeśli brak -> przez mniejsze / Tier 3 (waga 3)
+function getCascadeTitleNodes(pathIds) {
+  const middle = pathIds.slice(1, -1);
+  if (!middle.length) return [...pathIds];
+
+  const tier1Like = middle.filter((id) => getCascadeTierWeight(id) === 1);
+  if (tier1Like.length > 0) {
+    return [pathIds[0], ...tier1Like, pathIds[pathIds.length - 1]];
+  }
+
+  const tier2Like = middle.filter((id) => getCascadeTierWeight(id) === 2);
+  if (tier2Like.length > 0) {
+    return [pathIds[0], ...tier2Like, pathIds[pathIds.length - 1]];
+  }
+
+  return [...pathIds];
 }
 
-// Pełny szkielet ścieżki do grupowania: X, N, Tier 1 oraz Tier 2
-function getPathRoutingBackbone(pathIds) {
-  return pathIds.filter((id) => {
-    const k = getMindmapCharKind(id);
-    return k === "main" || k === "external" || k === "npc" || k === "tier1" || k === "tier2";
-  });
+function getBestCascadeRank(pathIds) {
+  const middle = pathIds.slice(1, -1);
+  if (!middle.length) return 0;
+  return Math.min(...middle.map((id) => getCascadeTierWeight(id)));
 }
 
 function formatPathLabels(pathIds) {
@@ -451,7 +458,6 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
     for (const nxt of model.adj.get(curr) || []) {
       if (visited.has(nxt)) continue;
       if (skippedIds.has(nxt)) continue;
-      // "Pomiń postacie" odrzuca main oraz X, ale przepuszcza N (NPC / nieaktywne)
       if (mindmapSkipOtherChars && nxt !== goalId && isMindmapCharacterNode(nxt)) {
         continue;
       }
@@ -466,15 +472,9 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
   dfs(startId, new Set([startId]), [startId]);
   if (!rawResults.length) return [];
 
-  // Ścieżka liczy się tylko wtedy, gdy przechodzi przez przynajmniej jeden węzeł
-  // klasy X, N, 1 lub 2 (lub jest bezpośrednim połączeniem między postaciami)
-  const validResults = rawResults.filter((path) => {
-    if (path.length === 2) return true;
-    const routingNodes = getPathRoutingBackbone(path).slice(1, -1);
-    return routingNodes.length > 0;
-  });
-
-  if (!validResults.length) return [];
+  // Kaskada: najpierw najwyższy dostępny poziom wśród pośrednich węzłów (1 -> 2 -> 3)
+  const bestRank = Math.min(...rawResults.map((p) => getBestCascadeRank(p)));
+  const cascadeResults = rawResults.filter((p) => getBestCascadeRank(p) === bestRank);
 
   const directExists = hasDirectEdge(model, startId, goalId);
 
@@ -484,7 +484,7 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
     return path.length <= 4 ? 1 : 2;
   }
 
-  validResults.sort((a, b) => {
+  cascadeResults.sort((a, b) => {
     const prioA = getPathPriority(a);
     const prioB = getPathPriority(b);
     if (prioA !== prioB) return prioA - prioB;
@@ -492,11 +492,10 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
     return formatPathLabels(a).localeCompare(formatPathLabels(b), "pl");
   });
 
-  // Grupujemy według głównego tytułu (Postacie + N + Tier 1)
   const groupsByTitle = new Map();
 
-  for (const cand of validResults) {
-    const titleNodes = getMajorTitleNodes(cand);
+  for (const cand of cascadeResults) {
+    const titleNodes = getCascadeTitleNodes(cand);
     const prio = getPathPriority(cand);
     const titleKey = `${prio}__${titleNodes.join("|")}`;
 
@@ -504,6 +503,7 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
       groupsByTitle.set(titleKey, {
         id: `grp__${titleKey || cand.join("|")}`,
         priority: prio,
+        cascadeRank: bestRank,
         titleNodes,
         representative: cand,
         minLen: cand.length,
@@ -543,25 +543,44 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
   return allGroups;
 }
 
-// Zbiera z całej grupy unikalne węzły Pośrednie (Tier 2) oraz Wątki (Tier 3 i puste niebędące postaciami)
-function collectGroupTierBreakdown(group) {
-  const tier2Set = new Set();
-  const threadsSet = new Set();
+// Grupuje powiązania według węzłów Tier 2 (relacja matka-dziecko do mniejszych węzłów / wątków)
+function collectTier2ChildrenMap(group, model) {
+  const tier2Map = new Map(); // tier2Id -> Set(tinyId)
+  const looseTinySet = new Set();
 
   group.variants.forEach((pathIds) => {
-    pathIds.forEach((id) => {
-      const kind = getMindmapCharKind(id);
-      if (kind === "tier2") {
-        tier2Set.add(getMindmapNodeLabel(id));
-      } else if (kind === "tiny") {
-        threadsSet.add(getMindmapNodeLabel(id));
-      }
+    const tier2InPath = pathIds.filter((id) => getMindmapCharKind(id) === "tier2");
+    const tinyInPath = pathIds.filter((id) => getMindmapCharKind(id) === "tiny");
+
+    if (!tier2InPath.length) {
+      tinyInPath.forEach((tId) => looseTinySet.add(tId));
+      return;
+    }
+
+    tier2InPath.forEach((t2Id) => {
+      if (!tier2Map.has(t2Id)) tier2Map.set(t2Id, new Set());
+      // Wątki powiązane bezpośrednio z tym Tier 2 w grafie lub występujące w tej samej trasie
+      const adjSet = model.adj.get(t2Id) || new Set();
+      tinyInPath.forEach((tId) => {
+        if (adjSet.has(tId) || tier2InPath.length === 1) {
+          tier2Map.get(t2Id).add(tId);
+        }
+      });
+      adjSet.forEach((neighId) => {
+        if (getMindmapCharKind(neighId) === "tiny") {
+          tier2Map.get(t2Id).add(neighId);
+        }
+      });
     });
   });
 
   return {
-    tier2List: Array.from(tier2Set),
-    threadsList: Array.from(threadsSet)
+    tier2Entries: Array.from(tier2Map.entries()).map(([t2Id, childrenSet]) => ({
+      id: t2Id,
+      label: getMindmapNodeLabel(t2Id),
+      children: Array.from(childrenSet).map((cid) => getMindmapNodeLabel(cid))
+    })),
+    looseTiny: Array.from(looseTinySet).map((tid) => getMindmapNodeLabel(tid))
   };
 }
 
@@ -717,22 +736,57 @@ function renderMindmapMatcher(model) {
     .map((g, gIdx) => {
       const repPath = g.representative;
       const displayTitleNodes = g.titleNodes.length >= 2 ? g.titleNodes : repPath;
+      const { tier2Entries, looseTiny } = collectTier2ChildrenMap(g, model);
 
-      const { tier2List, threadsList } = collectGroupTierBreakdown(g);
-      const hasDetails = tier2List.length > 0 || threadsList.length > 0 || g.variants.length > 1;
+      const hasTier2 = tier2Entries.length > 0;
+      const hasAnyExtra = hasTier2 || looseTiny.length > 0 || g.variants.length > 1;
       const isExpanded = mindmapExpandedGroups.has(g.id);
 
-      const detailsBoxHtml = isExpanded
+      const tier2ChipsHtml = hasTier2
+        ? `
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+            <span class="sub" style="font-size:11px;">Tier 2:</span>
+            ${tier2Entries.map((t2) => {
+              const t2Open = mindmapExpandedTier2.has(`${g.id}::${t2.id}`);
+              return `
+                <button
+                  type="button"
+                  class="small-action-btn ${t2Open ? "is-toggled" : ""}"
+                  data-mm-t2-key="${escapeAttr(`${g.id}::${t2.id}`)}"
+                  style="font-size:11px;padding:2px 7px;"
+                  title="Kliknij, aby pokazać podpięte wątki (mniejsze węzły)"
+                >${escapeHtml(t2.label)}${t2.children.length ? ` (${t2.children.length})` : ""}</button>
+              `;
+            }).join("")}
+          </div>
+        `
+        : "";
+
+      const openTier2SectionsHtml = hasTier2
+        ? tier2Entries
+            .filter((t2) => mindmapExpandedTier2.has(`${g.id}::${t2.id}`))
+            .map((t2) => `
+              <div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(147,197,253,0.08);border:1px solid rgba(147,197,253,0.22);">
+                <div style="font-size:11.5px;font-weight:700;color:#93c5fd;">${escapeHtml(t2.label)} → wątki:</div>
+                <div class="sub" style="font-size:11.5px;margin-top:2px;">
+                  ${t2.children.length ? escapeHtml(t2.children.join(", ")) : "Brak przypiętych mniejszych węzłów."}
+                </div>
+              </div>
+            `)
+            .join("")
+        : "";
+
+      const variantsBoxHtml = isExpanded
         ? `
           <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(167,139,250,0.22);display:flex;flex-direction:column;gap:6px;">
             ${
-              tier2List.length
-                ? `<div class="sub" style="line-height:1.45;"><strong style="color:#93c5fd;">Pośrednie:</strong> ${escapeHtml(tier2List.join(", "))}</div>`
+              looseTiny.length
+                ? `<div class="sub" style="line-height:1.45;"><strong style="color:#e9d5ff;">Wątki:</strong> ${escapeHtml(looseTiny.join(", "))}</div>`
                 : ""
             }
             ${
-              threadsList.length
-                ? `<div class="sub" style="line-height:1.45;"><strong style="color:#e9d5ff;">Wątki:</strong> ${escapeHtml(threadsList.join(", "))}</div>`
+              g.variants.length > 1
+                ? g.variants.map((v) => `<div class="sub" style="line-height:1.4;">${escapeHtml(formatPathLabels(v))}</div>`).join("")
                 : ""
             }
           </div>
@@ -745,14 +799,16 @@ function renderMindmapMatcher(model) {
             <span class="mindmap-card-title">${escapeHtml(formatPathLabels(displayTitleNodes))}</span>
             <span class="mindmap-badge">${repPath.length - 1} ${repPath.length - 1 === 1 ? "krok" : "kroki"}</span>
           </div>
+          ${tier2ChipsHtml}
+          ${openTier2SectionsHtml}
           ${
-            hasDetails
+            hasAnyExtra
               ? `<button type="button" class="mindmap-more-btn" data-mm-expand-id="${escapeAttr(g.id)}" style="margin-top:6px;padding:4px 8px;font-size:11px;">${
-                  isExpanded ? "Zwiń warianty" : `Pokaż warianty${g.variants.length > 1 ? ` (+${g.variants.length - 1})` : ""}`
+                  isExpanded ? "Zwiń warianty" : "Pokaż warianty"
                 }</button>`
               : `<p class="mindmap-card-desc">Bezpośrednie połączenie</p>`
           }
-          ${detailsBoxHtml}
+          ${variantsBoxHtml}
         </div>
       `;
     })
@@ -776,6 +832,19 @@ function renderMindmapMatcher(model) {
       });
 
       applyMindmapPathHighlight();
+    });
+  });
+
+  pathsEl.querySelectorAll("[data-mm-t2-key]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const key = btn.dataset.mmT2Key;
+      if (mindmapExpandedTier2.has(key)) {
+        mindmapExpandedTier2.delete(key);
+      } else {
+        mindmapExpandedTier2.add(key);
+      }
+      renderMindmapMatcher(model);
     });
   });
 
@@ -892,6 +961,7 @@ function attachMindmapButtonListeners() {
 
   const refreshPaths = () => {
     mindmapExpandedGroups.clear();
+    mindmapExpandedTier2.clear();
     updateMindmapToolbarButtons();
     if (mindmapFocusPairOnly) {
       initMindmapGraph();
