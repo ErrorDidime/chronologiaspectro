@@ -1,6 +1,8 @@
 let mindmapFocusPairOnly = false;
 let mindmapHideLeaves = false;
 let mindmapHideTinyInSummary = true;
+let mindmapIncludeStoryThreads = false;
+let mindmapSkipQuery = "";
 let mindmapExpandedGroups = new Set();
 
 // Mapa: znormalizowane id -> { id, label, kind }
@@ -56,7 +58,7 @@ function registerOrParseToken(raw) {
     return { id, label: finalLabel, kind: "hub" };
   }
 
-  // 3. Nasza postać (wykrywane automatycznie po nazwie)
+  // 3. Nasza postać
   const mainCanon = mainCanonicalMap.get(cleaned.toLowerCase());
   if (mainCanon) {
     const id = normalizeNodeId(mainCanon);
@@ -66,7 +68,7 @@ function registerOrParseToken(raw) {
     return { id, label: mainCanon, kind: "main" };
   }
 
-  // 4. Jeśli wcześniej w arkuszu pojawiło się _X albo _0 dla tej nazwy, zachowujemy ten typ
+  // 4. Zachowanie wcześniejszego typu (_X / _0)
   const id = normalizeNodeId(cleaned);
   if (mindmapExternalCharNames.has(id)) {
     const existing = mindmapNodeMetaMap.get(id);
@@ -80,7 +82,7 @@ function registerOrParseToken(raw) {
     return prevMeta;
   }
 
-  // 5. Brak końcówki i nie jest postacią -> węzeł malutki
+  // 5. Węzeł malutki
   const meta = { id, label: cleaned, kind: "tiny" };
   mindmapNodeMetaMap.set(id, meta);
   return meta;
@@ -134,7 +136,6 @@ function rebuildMindmapExternalSet(rows) {
     mindmapNodeMetaMap.set(id, { id, label: c.name, kind: "main" });
   });
 
-  // Pierwszy przebieg: rejestrujemy jawne _X oraz _0, aby ujednolicić ich typ w całym grafie
   rows.forEach((r) => {
     [...String(r.ktoco || "").split(/[,;]+/), ...String(r.wezly || "").split(/[,;]+/)].forEach((raw) => {
       const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
@@ -145,7 +146,6 @@ function rebuildMindmapExternalSet(rows) {
     });
   });
 
-  // Drugi przebieg: rejestrujemy pozostałe węzły
   rows.forEach((r) => {
     [...String(r.ktoco || "").split(/[,;]+/), ...String(r.wezly || "").split(/[,;]+/)].forEach((raw) => {
       registerOrParseToken(raw);
@@ -381,7 +381,27 @@ function resolveMindmapCharacterQuery(q, allChars) {
   return prefix || null;
 }
 
-// Szkielet ścieżki: wyłącznie postacie (main/external) oraz Główne Węzły (hub / _0)
+function resolveSkippedNodeIds(skipText, model) {
+  const terms = String(skipText || "")
+    .split(/[,;]+/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+
+  const skippedIds = new Set();
+  if (!terms.length) return skippedIds;
+
+  (model.nodes || []).forEach((nodeId) => {
+    const meta = getMindmapNodeMeta(nodeId);
+    const lowId = nodeId.toLowerCase();
+    const lowLabel = meta.label.toLowerCase();
+    if (terms.some((t) => lowId === t || lowLabel === t || lowLabel.startsWith(t))) {
+      skippedIds.add(nodeId);
+    }
+  });
+
+  return skippedIds;
+}
+
 function getStructuralBackbone(pathIds) {
   return pathIds.filter((id) => {
     const k = getMindmapCharKind(id);
@@ -397,10 +417,19 @@ function formatPathLabels(pathIds) {
   return pathIds.map((id) => getMindmapNodeLabel(id)).join(" → ");
 }
 
-// Grupuje ścieżki według ich szkieletu (postacie + _0), żeby warianty różniące się
-// węzłami malutkimi nie zaśmiecały głównego zestawienia dopóki nie kliknie się w warianty
-function findMindmapPathGroups(model, startId, goalId) {
+function hasDirectEdge(model, aId, bId) {
+  return Boolean(model.adj.get(aId) && model.adj.get(aId).has(bId));
+}
+
+// Znajduje ścieżki między startId a goalId z uwzględnieniem:
+// 1) pominiętych węzłów/postaci (poza startId i goalId)
+// 2) priorytetyzacji: bezpośrednie połączenie / krótsze mosty na wierzchu,
+//    a gdy osoby już mają bezpośrednie połączenie, dłuższe drogi przez inne węzły są
+//    traktowane jako warianty / wątki fabularne (chyba że włączony jest tryb wątków)
+function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
   if (!startId || !goalId || startId === goalId) return [];
+  if (skippedIds.has(startId) || skippedIds.has(goalId)) return [];
+
   const rawResults = [];
   const maxDepth = 8;
 
@@ -413,6 +442,7 @@ function findMindmapPathGroups(model, startId, goalId) {
 
     for (const nxt of model.adj.get(curr) || []) {
       if (visited.has(nxt)) continue;
+      if (skippedIds.has(nxt)) continue;
       visited.add(nxt);
       path.push(nxt);
       dfs(nxt, visited, path);
@@ -424,7 +454,22 @@ function findMindmapPathGroups(model, startId, goalId) {
   dfs(startId, new Set([startId]), [startId]);
   if (!rawResults.length) return [];
 
+  const directExists = hasDirectEdge(model, startId, goalId);
+
+  // Priorytet ścieżki: niższy numer = wyższy priorytet
+  // 0 = bezpośrednie połączenie (1 krok)
+  // 1 = krótka ścieżka (<= 3 kroki)
+  // 2 = dłuższa ścieżka / wątek fabularny (> 3 kroki lub pośrednia przy bezpośrednim połączeniu)
+  function getPathPriority(path) {
+    if (path.length === 2) return 0;
+    if (directExists) return 2;
+    return path.length <= 4 ? 1 : 2;
+  }
+
   rawResults.sort((a, b) => {
+    const prioA = getPathPriority(a);
+    const prioB = getPathPriority(b);
+    if (prioA !== prioB) return prioA - prioB;
     if (a.length !== b.length) return a.length - b.length;
     return formatPathLabels(a).localeCompare(formatPathLabels(b), "pl");
   });
@@ -433,18 +478,19 @@ function findMindmapPathGroups(model, startId, goalId) {
 
   for (const cand of rawResults) {
     const backbone = getStructuralBackbone(cand);
-    const backboneKey = backbone.join("|");
+    const prio = getPathPriority(cand);
+    const backboneKey = `${prio}__${backbone.join("|")}`;
 
     if (!groupsByBackbone.has(backboneKey)) {
       groupsByBackbone.set(backboneKey, {
         id: `grp__${backboneKey || cand.join("|")}`,
+        priority: prio,
         backbone,
         representative: cand,
         variants: [cand]
       });
     } else {
       const grp = groupsByBackbone.get(backboneKey);
-      // Jeśli nowa ścieżka jest krótsza przy tym samym szkielecie, staje się reprezentantem
       if (cand.length < grp.representative.length) {
         grp.variants.unshift(grp.representative);
         grp.representative = cand;
@@ -454,23 +500,40 @@ function findMindmapPathGroups(model, startId, goalId) {
     }
   }
 
-  return Array.from(groupsByBackbone.values()).sort((a, b) => {
+  const allGroups = Array.from(groupsByBackbone.values()).sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority - b.priority;
     if (a.representative.length !== b.representative.length) {
       return a.representative.length - b.representative.length;
     }
     return formatPathLabels(a.representative).localeCompare(formatPathLabels(b.representative), "pl");
   });
+
+  // Jeśli start i goal mają bezpośrednie połączenie, a tryb wątków fabularnych nie jest włączony,
+  // trzymamy bezpośrednie połączenie jako główne, a resztę wpinamy jako warianty wątku fabularnego
+  if (directExists && !mindmapIncludeStoryThreads && allGroups.length > 1) {
+    const mainGroup = allGroups[0];
+    const storyVariants = allGroups.slice(1).flatMap((g) => g.variants);
+    return [
+      {
+        ...mainGroup,
+        variants: [...mainGroup.variants, ...storyVariants]
+      }
+    ];
+  }
+
+  return allGroups;
 }
 
 function getFilteredGraphElements(model) {
   const allChars = getAllMindmapSelectableCharacters(model);
   const charA = resolveMindmapCharacterQuery(mindmapQueryA, allChars);
   const charB = resolveMindmapCharacterQuery(mindmapQueryB, allChars);
+  const skippedIds = resolveSkippedNodeIds(mindmapSkipQuery, model);
 
   let allowedNodes = new Set(model.nodes);
 
   if (mindmapFocusPairOnly && charA && charB && charA.id !== charB.id) {
-    const groups = findMindmapPathGroups(model, charA.id, charB.id);
+    const groups = findMindmapPathGroups(model, charA.id, charB.id, skippedIds);
     const pathNodes = new Set([charA.id, charB.id]);
     groups.forEach((g) => {
       g.variants.forEach((p) => p.forEach((nodeId) => pathNodes.add(nodeId)));
@@ -545,15 +608,18 @@ function applyMindmapPathHighlight() {
 function updateMindmapToolbarButtons() {
   const focusBtn = document.getElementById("mmFocusPairBtn");
   const leavesBtn = document.getElementById("mmHideLeavesBtn");
+  const storyBtn = document.getElementById("mmStoryModeBtn");
   const hintEl = document.getElementById("mmGraphHint");
 
   if (focusBtn) focusBtn.classList.toggle("is-toggled", mindmapFocusPairOnly);
   if (leavesBtn) leavesBtn.classList.toggle("is-toggled", mindmapHideLeaves);
+  if (storyBtn) storyBtn.classList.toggle("is-toggled", mindmapIncludeStoryThreads);
 
   if (hintEl) {
     const parts = [];
     if (mindmapFocusPairOnly) parts.push("widok tylko ścieżek A ↔ B");
     if (mindmapHideLeaves) parts.push("ukryte luźne końcówki");
+    if (mindmapSkipQuery.trim()) parts.push(`pominięto: ${mindmapSkipQuery.trim()}`);
     hintEl.textContent = parts.length ? `Aktywne filtry: ${parts.join(" • ")}` : "Przeciągaj lub kliknij węzeł";
   }
 }
@@ -561,6 +627,7 @@ function updateMindmapToolbarButtons() {
 function renderMindmapMatcher(model) {
   const inputA = document.getElementById("mmSearchA");
   const inputB = document.getElementById("mmSearchB");
+  const skipInput = document.getElementById("mmSkip");
   const summaryEl = document.getElementById("mmSummary");
   const pathsEl = document.getElementById("mmPaths");
 
@@ -568,37 +635,39 @@ function renderMindmapMatcher(model) {
 
   if (inputA.value !== mindmapQueryA) inputA.value = mindmapQueryA;
   if (inputB.value !== mindmapQueryB) inputB.value = mindmapQueryB;
+  if (skipInput && skipInput.value !== mindmapSkipQuery) skipInput.value = mindmapSkipQuery;
 
   const allChars = getAllMindmapSelectableCharacters(model);
   const charA = resolveMindmapCharacterQuery(mindmapQueryA, allChars);
   const charB = resolveMindmapCharacterQuery(mindmapQueryB, allChars);
+  const skippedIds = resolveSkippedNodeIds(mindmapSkipQuery, model);
 
   mindmapHighlightedPathNodes = null;
   mindmapActivePathIdx = -1;
   applyMindmapPathHighlight();
 
   if (!charA || !charB) {
-    summaryEl.textContent = "Wpisz imiona dwóch postaci w wyszukiwarkach.";
+    summaryEl.textContent = "Wpisz imiona dwóch postaci.";
     pathsEl.innerHTML = "";
     return;
   }
 
   if (charA.id === charB.id) {
-    summaryEl.textContent = `Wybrano tę samą postać (${charA.name}).`;
+    summaryEl.textContent = `Ta sama postać (${charA.name}).`;
     pathsEl.innerHTML = "";
     return;
   }
 
-  const groups = findMindmapPathGroups(model, charA.id, charB.id);
+  const groups = findMindmapPathGroups(model, charA.id, charB.id, skippedIds);
   const totalPaths = groups.reduce((acc, g) => acc + g.variants.length, 0);
 
   if (!groups.length) {
-    summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • Brak połączenia`;
-    pathsEl.innerHTML = `<div class="sub">Brak połączenia między ${escapeHtml(charA.name)} a ${escapeHtml(charB.name)}.</div>`;
+    summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • Brak`;
+    pathsEl.innerHTML = `<div class="sub">Brak połączenia dla wybranych filtrów.</div>`;
     return;
   }
 
-  summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • Ścieżki: <strong>${groups.length}</strong> <span class="sub">(wariantów łącznie: ${totalPaths})</span>`;
+  summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • <strong>${groups.length}</strong> <span class="sub">(${totalPaths} wariantów)</span>`;
 
   pathsEl.innerHTML = groups
     .map((g, gIdx) => {
@@ -641,12 +710,12 @@ function renderMindmapMatcher(model) {
           ${
             tinyInRep.length
               ? `<p class="mindmap-card-desc">Pominięte węzły malutkie: ${escapeHtml(tinyInRep.join(", "))}</p>`
-              : `<p class="mindmap-card-desc">${displayMain.length === 2 ? "Bezpośrednio" : "Główne powiązanie"}</p>`
+              : `<p class="mindmap-card-desc">${displayMain.length === 2 ? "Bezpośrednie połączenie" : "Główne powiązanie"}</p>`
           }
           ${
             extraCount > 0
               ? `<button type="button" class="mindmap-more-btn" data-mm-expand-id="${escapeAttr(g.id)}" style="margin-top:6px;padding:4px 8px;font-size:11px;">${
-                  isExpanded ? "Ukryj warianty" : `Pokaż warianty (+${extraCount})`
+                  isExpanded ? "Ukryj warianty" : `Wątki / warianty (+${extraCount})`
                 }</button>`
               : ""
           }
@@ -817,8 +886,11 @@ function initMindmapGraph() {
 function bindMindmapEvents() {
   const searchA = document.getElementById("mmSearchA");
   const searchB = document.getElementById("mmSearchB");
+  const skipInput = document.getElementById("mmSkip");
   const clearA = document.getElementById("mmClearA");
   const clearB = document.getElementById("mmClearB");
+  const clearSkip = document.getElementById("mmClearSkip");
+  const storyBtn = document.getElementById("mmStoryModeBtn");
   const resetBtn = document.getElementById("mmResetBtn");
   const focusPairBtn = document.getElementById("mmFocusPairBtn");
   const hideLeavesBtn = document.getElementById("mmHideLeavesBtn");
@@ -844,6 +916,12 @@ function bindMindmapEvents() {
       onQueryChanged();
     });
   }
+  if (skipInput) {
+    skipInput.addEventListener("input", (e) => {
+      mindmapSkipQuery = e.target.value;
+      onQueryChanged();
+    });
+  }
   if (clearA) {
     clearA.addEventListener("click", () => {
       mindmapQueryA = "";
@@ -854,6 +932,19 @@ function bindMindmapEvents() {
     clearB.addEventListener("click", () => {
       mindmapQueryB = "";
       onQueryChanged();
+    });
+  }
+  if (clearSkip) {
+    clearSkip.addEventListener("click", () => {
+      mindmapSkipQuery = "";
+      onQueryChanged();
+    });
+  }
+  if (storyBtn) {
+    storyBtn.addEventListener("click", () => {
+      mindmapIncludeStoryThreads = !mindmapIncludeStoryThreads;
+      updateMindmapToolbarButtons();
+      renderMindmapMatcher(buildMindmapGraphModel(mindmapRowsData));
     });
   }
   if (focusPairBtn) {
