@@ -310,7 +310,25 @@
                 <button type="button" class="mindmap-clear-btn" id="mmClearB" title="Wyczyść">×</button>
               </div>
             </div>
-            <div id="mmSummary" class="sub"></div>
+
+            <div class="mindmap-search-row" style="margin-bottom:8px;">
+              <input
+                type="text"
+                id="mmSkip"
+                class="mindmap-input"
+                placeholder="Pomiń węzeł lub postać..."
+                autocomplete="off"
+              />
+              <button type="button" class="mindmap-clear-btn" id="mmClearSkip" title="Wyczyść">×</button>
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <button type="button" class="small-action-btn" id="mmStoryModeBtn" style="font-size:11px;padding:5px 9px;">
+                Wątki fabularne: WŁ / WYŁ
+              </button>
+              <span class="sub" id="mmSummary"></span>
+            </div>
+
             <div id="mmPaths" class="mindmap-list"></div>
           </div>
 
