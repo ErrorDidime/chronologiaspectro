@@ -299,7 +299,13 @@
 
         <aside class="mindmap-side">
           <div class="mindmap-box">
-            <h3>Ścieżki między postaciami</h3>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+              <h3 style="margin:0;">Ścieżki między postaciami</h3>
+              <button type="button" class="small-action-btn" id="mmSwapBtn" style="font-size:11px;padding:4px 8px;" title="Zamień Postać A z Postacią B">
+                ⇄ Zamień
+              </button>
+            </div>
+
             <div class="mindmap-search-grid">
               <div class="mindmap-search-row">
                 <input type="text" id="mmSearchA" class="mindmap-input" placeholder="Postać A..." autocomplete="off" />
@@ -316,7 +322,7 @@
                 type="text"
                 id="mmSkip"
                 class="mindmap-input"
-                placeholder="Pomiń węzeł lub postać..."
+                placeholder="Pomiń postać lub węzeł..."
                 autocomplete="off"
               />
               <button type="button" class="mindmap-clear-btn" id="mmClearSkip" title="Wyczyść">×</button>
@@ -324,11 +330,11 @@
 
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-                <button type="button" class="small-action-btn" id="mmStoryModeBtn" style="font-size:11px;padding:5px 9px;">
-                  Wątki fabularne: WŁ / WYŁ
+                <button type="button" class="small-action-btn" id="mmSkipCharsBtn" style="font-size:11px;padding:5px 9px;" title="Ukryj drogi przechodzące przez inne osoby">
+                  Bez innych postaci
                 </button>
-                <button type="button" class="small-action-btn" id="mmSkipCharsBtn" style="font-size:11px;padding:5px 9px;" title="Wyklucz ścieżki przechodzące przez inne postacie po drodze">
-                  Pomiń postacie
+                <button type="button" class="small-action-btn" id="mmStoryModeBtn" style="font-size:11px;padding:5px 9px;" title="Pokaż też szersze wątki fabularne i dalsze drogi">
+                  Wątki fabularne
                 </button>
               </div>
               <span class="sub" id="mmSummary"></span>
