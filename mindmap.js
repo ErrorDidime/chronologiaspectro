@@ -482,14 +482,9 @@ function renderMindmapDetail(model) {
   `;
 }
 
-function initMindmapGraph() {
-  const container = document.getElementById("mindmapGraph");
-  if (!container || typeof vis === "undefined") return;
-
-  const model = buildMindmapGraphModel(mindmapRowsData);
+function buildVisNodesArray(model) {
   const posMap = computeMindmapClusteredPositions(model);
-
-  const visNodes = model.nodes.map((lbl) => {
+  return model.nodes.map((lbl) => {
     const kind = getMindmapCharKind(lbl);
     const col = getMindmapNodeColor(lbl);
     const bg = "#170a33";
@@ -517,31 +512,43 @@ function initMindmapGraph() {
       }
     };
   });
+}
 
-  mindmapNodesDS = new vis.DataSet(visNodes);
-  mindmapEdgesDS = new vis.DataSet(model.edges);
+function initMindmapGraph() {
+  const container = document.getElementById("mindmapGraph");
+  if (!container || typeof vis === "undefined") return;
 
-  if (mindmapNetwork) {
-    mindmapNetwork.destroy();
-    mindmapNetwork = null;
+  const model = buildMindmapGraphModel(mindmapRowsData);
+  const visNodes = buildVisNodesArray(model);
+
+  if (!mindmapNodesDS || !mindmapEdgesDS) {
+    mindmapNodesDS = new vis.DataSet(visNodes);
+    mindmapEdgesDS = new vis.DataSet(model.edges);
+  } else {
+    mindmapNodesDS.clear();
+    mindmapEdgesDS.clear();
+    mindmapNodesDS.add(visNodes);
+    mindmapEdgesDS.add(model.edges);
   }
 
-  mindmapNetwork = new vis.Network(
-    container,
-    { nodes: mindmapNodesDS, edges: mindmapEdgesDS },
-    {
-      interaction: { hover: true, dragNodes: true },
-      edges: { smooth: { enabled: false } },
-      physics: { enabled: false }
-    }
-  );
+  if (!mindmapNetwork) {
+    mindmapNetwork = new vis.Network(
+      container,
+      { nodes: mindmapNodesDS, edges: mindmapEdgesDS },
+      {
+        interaction: { hover: true, dragNodes: true },
+        edges: { smooth: { enabled: false } },
+        physics: { enabled: false }
+      }
+    );
 
-  mindmapNetwork.on("click", (params) => {
-    if (params.nodes && params.nodes.length) {
-      mindmapSelectedNodeId = params.nodes[0];
-      renderMindmapDetail(model);
-    }
-  });
+    mindmapNetwork.on("click", (params) => {
+      if (params.nodes && params.nodes.length) {
+        mindmapSelectedNodeId = params.nodes[0];
+        renderMindmapDetail(model);
+      }
+    });
+  }
 
   renderMindmapMatcher(model);
   renderMindmapDetail(model);
