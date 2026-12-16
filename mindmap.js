@@ -7,7 +7,8 @@ let mindmapSkipQuery = "";
 let mindmapExpandedGroups = new Set();
 
 // Mapa: znormalizowane id -> { id, label, kind }
-// kind: "main" | "external" | "hub" | "tiny"
+// kind: "main" | "external" | "hub" | "mid" | "tiny"
+// hub = _0, mid = _1, tiny = brak końcówki (poza postaciami)
 const mindmapNodeMetaMap = new Map();
 
 function normalizeNodeId(raw) {
@@ -59,7 +60,27 @@ function registerOrParseToken(raw) {
     return { id, label: finalLabel, kind: "hub" };
   }
 
-  // 3. Nasza postać
+  // 3. Węzeł pośredni: nazwa_1
+  const midMatch = cleaned.match(/^(.+?)_1$/);
+  if (midMatch) {
+    const baseLabel = midMatch[1].trim().replace(/\s+/g, " ");
+    const mainCanon = mainCanonicalMap.get(baseLabel.toLowerCase());
+    if (mainCanon) {
+      const id = normalizeNodeId(mainCanon);
+      if (!mindmapNodeMetaMap.has(id)) {
+        mindmapNodeMetaMap.set(id, { id, label: mainCanon, kind: "main" });
+      }
+      return { id, label: mainCanon, kind: "main" };
+    }
+
+    const id = normalizeNodeId(baseLabel);
+    const existing = mindmapNodeMetaMap.get(id);
+    const finalLabel = existing ? existing.label : baseLabel;
+    mindmapNodeMetaMap.set(id, { id, label: finalLabel, kind: "mid" });
+    return { id, label: finalLabel, kind: "mid" };
+  }
+
+  // 4. Nasza postać
   const mainCanon = mainCanonicalMap.get(cleaned.toLowerCase());
   if (mainCanon) {
     const id = normalizeNodeId(mainCanon);
@@ -69,7 +90,7 @@ function registerOrParseToken(raw) {
     return { id, label: mainCanon, kind: "main" };
   }
 
-  // 4. Zachowanie wcześniejszego typu (_X / _0)
+  // 5. Zachowanie wcześniejszego typu (_X / _0 / _1)
   const id = normalizeNodeId(cleaned);
   if (mindmapExternalCharNames.has(id)) {
     const existing = mindmapNodeMetaMap.get(id);
@@ -83,7 +104,7 @@ function registerOrParseToken(raw) {
     return prevMeta;
   }
 
-  // 5. Węzeł malutki
+  // 6. Węzeł malutki
   const meta = { id, label: cleaned, kind: "tiny" };
   mindmapNodeMetaMap.set(id, meta);
   return meta;
@@ -123,6 +144,9 @@ function getMindmapNodeColor(nodeId) {
   if (meta.kind === "hub") {
     return "#c084fc";
   }
+  if (meta.kind === "mid") {
+    return "#93c5fd";
+  }
   return MINDMAP_GRAY_COLOR;
 }
 
@@ -146,7 +170,7 @@ function rebuildMindmapExternalSet(rows) {
     [...String(r.ktoco || "").split(/[,;]+/), ...String(r.wezly || "").split(/[,;]+/)].forEach((raw) => {
       const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
       if (!cleaned) return;
-      if (/_x$/i.test(cleaned) || /_0$/.test(cleaned)) {
+      if (/_x$/i.test(cleaned) || /_0$/.test(cleaned) || /_1$/.test(cleaned)) {
         registerOrParseToken(cleaned);
       }
     });
@@ -408,13 +432,20 @@ function resolveSkippedNodeIds(skipText, model) {
   return skippedIds;
 }
 
-function getStructuralBackbone(pathIds) {
+// Główny szkielet: tylko Postacie (main/external) oraz Główne Węzły (_0)
+function getMajorBackbone(pathIds) {
   return pathIds.filter((id) => {
     const k = getMindmapCharKind(id);
     return k === "main" || k === "external" || k === "hub";
   });
 }
 
+// Węzły pośrednie (_1) na ścieżce
+function getMidNodesInPath(pathIds) {
+  return pathIds.filter((id) => getMindmapCharKind(id) === "mid");
+}
+
+// Węzły malutkie (bez końcówki, niebędące postacią)
 function getTinyNodesInPath(pathIds) {
   return pathIds.filter((id) => getMindmapCharKind(id) === "tiny");
 }
@@ -432,7 +463,7 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
   if (skippedIds.has(startId) || skippedIds.has(goalId)) return [];
 
   const rawResults = [];
-  const maxDepth = 8;
+  const maxDepth = 7;
 
   function dfs(curr, visited, path) {
     if (curr === goalId) {
@@ -444,7 +475,6 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
     for (const nxt of model.adj.get(curr) || []) {
       if (visited.has(nxt)) continue;
       if (skippedIds.has(nxt)) continue;
-      // Gdy aktywny jest przycisk "Pomiń postacie", odrzucamy inne osoby na trasie A ↔ B
       if (mindmapSkipOtherChars && nxt !== goalId && isMindmapCharacterNode(nxt)) {
         continue;
       }
@@ -478,7 +508,7 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
   const groupsByBackbone = new Map();
 
   for (const cand of rawResults) {
-    const backbone = getStructuralBackbone(cand);
+    const backbone = getMajorBackbone(cand);
     const prio = getPathPriority(cand);
     const backboneKey = `${prio}__${backbone.join("|")}`;
 
@@ -488,14 +518,16 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
         priority: prio,
         backbone,
         representative: cand,
+        minLen: cand.length,
         variants: [cand]
       });
     } else {
       const grp = groupsByBackbone.get(backboneKey);
-      if (cand.length < grp.representative.length) {
-        grp.variants.unshift(grp.representative);
+      if (cand.length < grp.minLen) {
+        grp.minLen = cand.length;
         grp.representative = cand;
-      } else {
+        grp.variants = [cand];
+      } else if (cand.length === grp.minLen) {
         grp.variants.push(cand);
       }
     }
@@ -521,6 +553,53 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
   }
 
   return allGroups;
+}
+
+// Zwija warianty tak, aby nie powtarzać wspólnego ciągu od początku,
+// lecz pokazać podsumowanie węzłów _1 oraz rozgałęzienia węzłów malutkich
+function buildCompactVariantSummary(group) {
+  const allMid = new Set();
+  const branchMap = new Map();
+
+  group.variants.forEach((pathIds) => {
+    getMidNodesInPath(pathIds).forEach((m) => allMid.add(getMindmapNodeLabel(m)));
+
+    // Wyciągamy pary (ostatni punkt kotwiczny -> rozgałęzienie malutkich)
+    const anchors = pathIds.filter((id) => {
+      const k = getMindmapCharKind(id);
+      return k === "main" || k === "external" || k === "hub" || k === "mid";
+    });
+
+    let tinyBuffer = [];
+    let lastAnchor = getMindmapNodeLabel(pathIds[0]);
+
+    for (let i = 1; i < pathIds.length; i++) {
+      const id = pathIds[i];
+      const kind = getMindmapCharKind(id);
+      if (kind === "tiny") {
+        tinyBuffer.push(getMindmapNodeLabel(id));
+      } else {
+        const currentLabel = getMindmapNodeLabel(id);
+        if (tinyBuffer.length) {
+          const key = `${lastAnchor} → ${currentLabel}`;
+          if (!branchMap.has(key)) branchMap.set(key, new Set());
+          branchMap.get(key).add(tinyBuffer.join(" → "));
+          tinyBuffer = [];
+        }
+        if (anchors.includes(id)) {
+          lastAnchor = currentLabel;
+        }
+      }
+    }
+  });
+
+  return {
+    midNodes: Array.from(allMid),
+    branches: Array.from(branchMap.entries()).map(([edgeName, tinySet]) => ({
+      edgeName,
+      tinyChains: Array.from(tinySet)
+    }))
+  };
 }
 
 function getFilteredGraphElements(model) {
@@ -669,36 +748,45 @@ function renderMindmapMatcher(model) {
     return;
   }
 
-  summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • <strong>${groups.length}</strong> <span class="sub">(${totalPaths} wariantów)</span>`;
+  summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • <strong>${groups.length}</strong> <span class="sub">(${totalPaths} tras)</span>`;
 
   pathsEl.innerHTML = groups
     .map((g, gIdx) => {
       const repPath = g.representative;
-      const summaryPath = mindmapHideTinyInSummary
-        ? repPath.filter((id) => getMindmapCharKind(id) !== "tiny")
-        : repPath;
-      const displayMain = summaryPath.length >= 2 ? summaryPath : repPath;
+      // W głównym tytule pokazujemy wyłącznie Postacie oraz węzły _0
+      const titleNodes = getMajorBackbone(repPath);
+      const displayTitleNodes = titleNodes.length >= 2 ? titleNodes : repPath;
 
-      const tinyInRep = getTinyNodesInPath(repPath).map((id) => getMindmapNodeLabel(id));
+      const midInGroup = Array.from(
+        new Set(g.variants.flatMap((v) => getMidNodesInPath(v).map((id) => getMindmapNodeLabel(id))))
+      );
+
       const extraCount = g.variants.length - 1;
       const isExpanded = mindmapExpandedGroups.has(g.id);
+      const compact = isExpanded ? buildCompactVariantSummary(g) : null;
 
       const variantsBoxHtml = isExpanded
         ? `
-          <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(167,139,250,0.22);display:flex;flex-direction:column;gap:6px;">
-            ${g.variants.map((v) => {
-              const vTiny = getTinyNodesInPath(v).map((id) => getMindmapNodeLabel(id));
-              return `
-                <div class="sub" style="line-height:1.45;">
-                  <div>${escapeHtml(formatPathLabels(v))}</div>
-                  ${
-                    vTiny.length
-                      ? `<div style="font-size:11px;opacity:0.8;">Węzły malutkie: ${escapeHtml(vTiny.join(", "))}</div>`
-                      : ""
-                  }
-                </div>
-              `;
-            }).join("")}
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(167,139,250,0.22);display:flex;flex-direction:column;gap:8px;">
+            ${
+              compact.midNodes.length
+                ? `<div class="sub" style="font-size:11.5px;color:#93c5fd;"><strong>Pośrednie (_1):</strong> ${escapeHtml(compact.midNodes.join(", "))}</div>`
+                : ""
+            }
+            ${
+              compact.branches.length
+                ? compact.branches
+                    .map(
+                      (br) => `
+                      <div class="sub" style="line-height:1.45;">
+                        <div style="color:#e9d5ff;font-weight:700;font-size:11.5px;">${escapeHtml(br.edgeName)}:</div>
+                        <div style="padding-left:8px;">${br.tinyChains.map((tc) => `• ${escapeHtml(tc)}`).join("<br/>")}</div>
+                      </div>
+                    `
+                    )
+                    .join("")
+                : `<div class="sub">Brak dodatkowych węzłów malutkich na tej trasie.</div>`
+            }
           </div>
         `
         : "";
@@ -706,18 +794,18 @@ function renderMindmapMatcher(model) {
       return `
         <div class="mindmap-path-card" data-mm-group-idx="${gIdx}">
           <div class="mindmap-card-head" style="cursor:pointer;" data-mm-select-group="${gIdx}">
-            <span class="mindmap-card-title">${escapeHtml(formatPathLabels(displayMain))}</span>
+            <span class="mindmap-card-title">${escapeHtml(formatPathLabels(displayTitleNodes))}</span>
             <span class="mindmap-badge">${repPath.length - 1} ${repPath.length - 1 === 1 ? "krok" : "kroki"}</span>
           </div>
           ${
-            tinyInRep.length
-              ? `<p class="mindmap-card-desc">Pominięte węzły malutkie: ${escapeHtml(tinyInRep.join(", "))}</p>`
-              : `<p class="mindmap-card-desc">${displayMain.length === 2 ? "Bezpośrednie połączenie" : "Główne powiązanie"}</p>`
+            midInGroup.length
+              ? `<p class="mindmap-card-desc">Węzły _1: ${escapeHtml(midInGroup.join(", "))}</p>`
+              : `<p class="mindmap-card-desc">${displayTitleNodes.length === 2 ? "Bezpośrednie połączenie" : "Główny szkielet (_0 / postacie)"}</p>`
           }
           ${
             extraCount > 0
               ? `<button type="button" class="mindmap-more-btn" data-mm-expand-id="${escapeAttr(g.id)}" style="margin-top:6px;padding:4px 8px;font-size:11px;">${
-                  isExpanded ? "Ukryj warianty" : `Wątki / warianty (+${extraCount})`
+                  isExpanded ? "Zwiń warianty" : `Pokaż warianty (+${extraCount})`
                 }</button>`
               : ""
           }
@@ -779,7 +867,9 @@ function renderMindmapDetail(model) {
         ? "Postać spoza listy (_X)"
         : meta.kind === "hub"
           ? "Główny węzeł (_0)"
-          : "Węzeł malutki";
+          : meta.kind === "mid"
+            ? "Węzeł pośredni (_1)"
+            : "Węzeł malutki";
 
   const outList = mindmapRowsData
     .filter((r) => registerOrParseToken(r.ktoco).id === meta.id)
@@ -813,7 +903,7 @@ function buildVisNodesArray(nodes, edges, adj) {
   return nodes.map((nodeId) => {
     const meta = getMindmapNodeMeta(nodeId);
     const col = getMindmapNodeColor(nodeId);
-    const bg = meta.kind === "hub" ? "#221049" : "#170a33";
+    const bg = meta.kind === "hub" ? "#221049" : meta.kind === "mid" ? "#151c38" : "#170a33";
     const fontCol = "#f3e8ff";
     const p = posMap.get(nodeId) || { x: 0, y: 0 };
 
@@ -825,7 +915,7 @@ function buildVisNodesArray(nodes, edges, adj) {
       y: p.y,
       shape: "box",
       margin: meta.kind === "tiny" ? 7 : 9,
-      borderWidth: meta.kind === "hub" ? 2.6 : 2,
+      borderWidth: meta.kind === "hub" ? 2.6 : meta.kind === "mid" ? 2.2 : 2,
       color: {
         background: bg,
         border: col,
@@ -840,9 +930,127 @@ function buildVisNodesArray(nodes, edges, adj) {
   });
 }
 
+function attachMindmapButtonListeners() {
+  const focusBtn = document.getElementById("mmFocusPairBtn");
+  const leavesBtn = document.getElementById("mmHideLeavesBtn");
+  const storyBtn = document.getElementById("mmStoryModeBtn");
+  const skipCharsBtn = document.getElementById("mmSkipCharsBtn");
+  const resetBtn = document.getElementById("mmResetBtn");
+  const searchA = document.getElementById("mmSearchA");
+  const searchB = document.getElementById("mmSearchB");
+  const skipInput = document.getElementById("mmSkip");
+  const clearA = document.getElementById("mmClearA");
+  const clearB = document.getElementById("mmClearB");
+  const clearSkip = document.getElementById("mmClearSkip");
+
+  const refreshPaths = () => {
+    mindmapExpandedGroups.clear();
+    updateMindmapToolbarButtons();
+    if (mindmapFocusPairOnly) {
+      initMindmapGraph();
+    } else {
+      renderMindmapMatcher(buildMindmapGraphModel(mindmapRowsData));
+    }
+  };
+
+  if (skipCharsBtn && !skipCharsBtn.dataset.mmBound) {
+    skipCharsBtn.dataset.mmBound = "1";
+    skipCharsBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      mindmapSkipOtherChars = !mindmapSkipOtherChars;
+      refreshPaths();
+    });
+  }
+
+  if (storyBtn && !storyBtn.dataset.mmBound) {
+    storyBtn.dataset.mmBound = "1";
+    storyBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      mindmapIncludeStoryThreads = !mindmapIncludeStoryThreads;
+      refreshPaths();
+    });
+  }
+
+  if (focusBtn && !focusBtn.dataset.mmBound) {
+    focusBtn.dataset.mmBound = "1";
+    focusBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      mindmapFocusPairOnly = !mindmapFocusPairOnly;
+      initMindmapGraph();
+    });
+  }
+
+  if (leavesBtn && !leavesBtn.dataset.mmBound) {
+    leavesBtn.dataset.mmBound = "1";
+    leavesBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      mindmapHideLeaves = !mindmapHideLeaves;
+      initMindmapGraph();
+    });
+  }
+
+  if (resetBtn && !resetBtn.dataset.mmBound) {
+    resetBtn.dataset.mmBound = "1";
+    resetBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (mindmapNetwork) mindmapNetwork.fit({ animation: true });
+    });
+  }
+
+  if (searchA && !searchA.dataset.mmBound) {
+    searchA.dataset.mmBound = "1";
+    searchA.addEventListener("input", (e) => {
+      mindmapQueryA = e.target.value;
+      refreshPaths();
+    });
+  }
+
+  if (searchB && !searchB.dataset.mmBound) {
+    searchB.dataset.mmBound = "1";
+    searchB.addEventListener("input", (e) => {
+      mindmapQueryB = e.target.value;
+      refreshPaths();
+    });
+  }
+
+  if (skipInput && !skipInput.dataset.mmBound) {
+    skipInput.dataset.mmBound = "1";
+    skipInput.addEventListener("input", (e) => {
+      mindmapSkipQuery = e.target.value;
+      refreshPaths();
+    });
+  }
+
+  if (clearA && !clearA.dataset.mmBound) {
+    clearA.dataset.mmBound = "1";
+    clearA.addEventListener("click", () => {
+      mindmapQueryA = "";
+      refreshPaths();
+    });
+  }
+
+  if (clearB && !clearB.dataset.mmBound) {
+    clearB.dataset.mmBound = "1";
+    clearB.addEventListener("click", () => {
+      mindmapQueryB = "";
+      refreshPaths();
+    });
+  }
+
+  if (clearSkip && !clearSkip.dataset.mmBound) {
+    clearSkip.dataset.mmBound = "1";
+    clearSkip.addEventListener("click", () => {
+      mindmapSkipQuery = "";
+      refreshPaths();
+    });
+  }
+}
+
 function initMindmapGraph() {
   const container = document.getElementById("mindmapGraph");
   if (!container || typeof vis === "undefined") return;
+
+  attachMindmapButtonListeners();
 
   const model = buildMindmapGraphModel(mindmapRowsData);
   const filtered = getFilteredGraphElements(model);
@@ -886,93 +1094,7 @@ function initMindmapGraph() {
 }
 
 function bindMindmapEvents() {
-  const searchA = document.getElementById("mmSearchA");
-  const searchB = document.getElementById("mmSearchB");
-  const skipInput = document.getElementById("mmSkip");
-  const clearA = document.getElementById("mmClearA");
-  const clearB = document.getElementById("mmClearB");
-  const clearSkip = document.getElementById("mmClearSkip");
-  const storyBtn = document.getElementById("mmStoryModeBtn");
-  const skipCharsBtn = document.getElementById("mmSkipCharsBtn");
-  const resetBtn = document.getElementById("mmResetBtn");
-  const focusPairBtn = document.getElementById("mmFocusPairBtn");
-  const hideLeavesBtn = document.getElementById("mmHideLeavesBtn");
-
-  const onQueryChanged = () => {
-    mindmapExpandedGroups.clear();
-    if (mindmapFocusPairOnly) {
-      initMindmapGraph();
-    } else {
-      updateMindmapToolbarButtons();
-      renderMindmapMatcher(buildMindmapGraphModel(mindmapRowsData));
-    }
-  };
-
-  if (searchA) {
-    searchA.addEventListener("input", (e) => {
-      mindmapQueryA = e.target.value;
-      onQueryChanged();
-    });
-  }
-  if (searchB) {
-    searchB.addEventListener("input", (e) => {
-      mindmapQueryB = e.target.value;
-      onQueryChanged();
-    });
-  }
-  if (skipInput) {
-    skipInput.addEventListener("input", (e) => {
-      mindmapSkipQuery = e.target.value;
-      onQueryChanged();
-    });
-  }
-  if (clearA) {
-    clearA.addEventListener("click", () => {
-      mindmapQueryA = "";
-      onQueryChanged();
-    });
-  }
-  if (clearB) {
-    clearB.addEventListener("click", () => {
-      mindmapQueryB = "";
-      onQueryChanged();
-    });
-  }
-  if (clearSkip) {
-    clearSkip.addEventListener("click", () => {
-      mindmapSkipQuery = "";
-      onQueryChanged();
-    });
-  }
-  if (storyBtn) {
-    storyBtn.addEventListener("click", () => {
-      mindmapIncludeStoryThreads = !mindmapIncludeStoryThreads;
-      onQueryChanged();
-    });
-  }
-  if (skipCharsBtn) {
-    skipCharsBtn.addEventListener("click", () => {
-      mindmapSkipOtherChars = !mindmapSkipOtherChars;
-      onQueryChanged();
-    });
-  }
-  if (focusPairBtn) {
-    focusPairBtn.addEventListener("click", () => {
-      mindmapFocusPairOnly = !mindmapFocusPairOnly;
-      initMindmapGraph();
-    });
-  }
-  if (hideLeavesBtn) {
-    hideLeavesBtn.addEventListener("click", () => {
-      mindmapHideLeaves = !mindmapHideLeaves;
-      initMindmapGraph();
-    });
-  }
-  if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
-      if (mindmapNetwork) mindmapNetwork.fit({ animation: true });
-    });
-  }
+  attachMindmapButtonListeners();
 }
 
 async function loadMindmapData() {
