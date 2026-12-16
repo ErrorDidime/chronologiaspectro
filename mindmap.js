@@ -1,6 +1,18 @@
 let mindmapFocusPairOnly = false;
 let mindmapHideLeaves = false;
-let mindmapShowAllPaths = false;
+let mindmapExpandedGroups = new Set();
+
+const mindmapCanonicalLabels = new Map();
+
+function canonicalizeMindmapLabel(raw) {
+  const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
+  if (!cleaned) return "";
+  const key = cleaned.toLowerCase();
+  if (!mindmapCanonicalLabels.has(key)) {
+    mindmapCanonicalLabels.set(key, cleaned);
+  }
+  return mindmapCanonicalLabels.get(key);
+}
 
 function parseMindmapToken(raw) {
   const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
@@ -9,12 +21,12 @@ function parseMindmapToken(raw) {
   const extMatch = cleaned.match(/^(.+?)_x$/i);
   if (extMatch) {
     const baseName = extMatch[1].trim();
-    const canon = mainCanonicalMap.get(baseName.toLowerCase()) || baseName;
+    const canon = mainCanonicalMap.get(baseName.toLowerCase()) || canonicalizeMindmapLabel(baseName);
     if (canon) mindmapExternalCharNames.add(canon.toLowerCase());
     return { name: canon, isExternalChar: true };
   }
 
-  const canon = mainCanonicalMap.get(cleaned.toLowerCase()) || cleaned;
+  const canon = mainCanonicalMap.get(cleaned.toLowerCase()) || canonicalizeMindmapLabel(cleaned);
   return {
     name: canon,
     isExternalChar: mindmapExternalCharNames.has(canon.toLowerCase())
@@ -26,10 +38,6 @@ function getMindmapCharKind(label) {
   if (mainCanonicalMap.has(low)) return "main";
   if (mindmapExternalCharNames.has(low)) return "external";
   return "none";
-}
-
-function isMindmapCharacter(label) {
-  return getMindmapCharKind(label) !== "none";
 }
 
 function getMindmapNodeColor(label) {
@@ -48,6 +56,7 @@ function splitMindmapTokens(raw) {
 
 function rebuildMindmapExternalSet(rows) {
   mindmapExternalCharNames.clear();
+  mindmapCanonicalLabels.clear();
   rows.forEach((r) => {
     String(r.ktoco || "").split(/[,;]+/).forEach((t) => parseMindmapToken(t));
     String(r.wezly || "").split(/[,;]+/).forEach((t) => parseMindmapToken(t));
@@ -98,7 +107,7 @@ function buildMindmapGraphModel(rows) {
     nodesSet.add(to);
     addAdj(from, to);
 
-    const key = [from, to].sort().join("--");
+    const key = [from.toLowerCase(), to.toLowerCase()].sort().join("--");
     if (edgeSeen.has(key)) return;
     edgeSeen.add(key);
 
@@ -278,29 +287,31 @@ function resolveMindmapCharacterQuery(q, allChars) {
   return prefix || null;
 }
 
-function isOrderedSubsequence(shorter, longer) {
-  if (shorter.length >= longer.length) return false;
-  let i = 0;
-  for (let j = 0; j < longer.length && i < shorter.length; j++) {
-    if (shorter[i] === longer[j]) i++;
-  }
-  return i === shorter.length;
-}
-
-function differByAtMostOneNode(pathA, pathB) {
-  if (pathA.length !== pathB.length) return false;
+function countDifferencesSameLength(pathA, pathB) {
+  if (pathA.length !== pathB.length) return Infinity;
   let diffs = 0;
   for (let i = 0; i < pathA.length; i++) {
-    if (pathA[i] !== pathB[i]) diffs++;
-    if (diffs > 1) return false;
+    if (pathA[i].toLowerCase() !== pathB[i].toLowerCase()) diffs++;
   }
-  return diffs === 1;
+  return diffs;
 }
 
-function findMindmapPaths(model, start, goal) {
+function describeVariantDiff(repPath, altPath) {
+  const diffs = [];
+  for (let i = 0; i < repPath.length; i++) {
+    if (repPath[i].toLowerCase() !== altPath[i].toLowerCase()) {
+      diffs.push(`${repPath[i]} → ${altPath[i]}`);
+    }
+  }
+  return diffs.length ? diffs.join(", ") : altPath.join(" → ");
+}
+
+// Znajduje ścieżki i spina w jedną grupę trasy tej samej długości,
+// które różnią się między sobą maksymalnie 1–2 przystankami
+function findMindmapPathGroups(model, start, goal) {
   if (!start || !goal || start === goal) return [];
   const rawResults = [];
-  const maxDepth = 7;
+  const maxDepth = 8;
 
   function dfs(curr, visited, path) {
     if (curr === goal) {
@@ -310,55 +321,46 @@ function findMindmapPaths(model, start, goal) {
     if (path.length > maxDepth) return;
 
     for (const nxt of model.adj.get(curr) || []) {
-      if (visited.has(nxt)) continue;
-      visited.add(nxt);
+      const low = nxt.toLowerCase();
+      if (visited.has(low)) continue;
+      visited.add(low);
       path.push(nxt);
       dfs(nxt, visited, path);
       path.pop();
-      visited.delete(nxt);
+      visited.delete(low);
     }
   }
 
-  dfs(start, new Set([start]), [start]);
+  dfs(start, new Set([start.toLowerCase()]), [start]);
 
-  if (rawResults.length === 0) return [];
+  if (!rawResults.length) return [];
 
   rawResults.sort((a, b) => {
     if (a.length !== b.length) return a.length - b.length;
     return a.join(" → ").localeCompare(b.join(" → "), "pl");
   });
 
-  const shortestLen = rawResults[0].length;
-  const maxAllowedLen = shortestLen + 1;
+  const groups = [];
 
-  // 1) Ucinamy rozwlekłe objazdy (+1 krok względem najkrótszej) oraz podciągi krótszych tras
-  const trimmed = [];
   for (const cand of rawResults) {
-    if (cand.length > maxAllowedLen) continue;
-    const isBloatedVersion = trimmed.some((shorter) => isOrderedSubsequence(shorter, cand));
-    if (!isBloatedVersion) {
-      trimmed.push(cand);
-    }
-  }
+    const matchingGroup = groups.find((g) => {
+      const diffCount = countDifferencesSameLength(g.representative, cand);
+      return diffCount >= 1 && diffCount <= 2;
+    });
 
-  // 2) Deduplikacja bliźniaczych wariantów różniących się tylko 1 łącznikiem
-  // (np. "... → Eliot → czarny rynek → Emory" vs "... → Eliot → przemyt → Emory")
-  const primary = [];
-  const nearDuplicates = [];
-
-  for (const cand of trimmed) {
-    const isSiblingVariant = primary.some((kept) => differByAtMostOneNode(kept, cand));
-    if (!isSiblingVariant) {
-      primary.push(cand);
+    if (matchingGroup) {
+      matchingGroup.variants.push(cand);
     } else {
-      nearDuplicates.push(cand);
+      const groupId = `${cand.length}__${cand.map((x) => x.toLowerCase()).join("|")}`;
+      groups.push({
+        id: groupId,
+        representative: cand,
+        variants: [cand]
+      });
     }
   }
 
-  return {
-    primary,
-    extra: nearDuplicates
-  };
+  return groups;
 }
 
 function getFilteredGraphElements(model) {
@@ -368,16 +370,15 @@ function getFilteredGraphElements(model) {
 
   let allowedNodes = new Set(model.nodes);
 
-  // Filtr 1: Tylko ścieżki łączące Postać A i Postać B
   if (mindmapFocusPairOnly && charA && charB && charA.name !== charB.name) {
-    const found = findMindmapPaths(model, charA.name, charB.name);
-    const pairPaths = [...(found.primary || []), ...(found.extra || [])];
+    const groups = findMindmapPathGroups(model, charA.name, charB.name);
     const pathNodes = new Set([charA.name, charB.name]);
-    pairPaths.forEach((p) => p.forEach((node) => pathNodes.add(node)));
+    groups.forEach((g) => {
+      g.variants.forEach((p) => p.forEach((node) => pathNodes.add(node)));
+    });
     allowedNodes = pathNodes;
   }
 
-  // Filtr 2: Ukryj luźne końcówki (węzły z <= 1 połączeniem, z wyjątkiem aktualnie wyszukiwanych postaci)
   if (mindmapHideLeaves) {
     const keepForced = new Set([charA?.name, charB?.name, mindmapSelectedNodeId].filter(Boolean));
     allowedNodes = new Set(
@@ -489,70 +490,95 @@ function renderMindmapMatcher(model) {
     return;
   }
 
-  const { primary, extra } = findMindmapPaths(model, charA.name, charB.name);
-  const allVisibleList = mindmapShowAllPaths ? [...primary, ...extra] : primary;
+  const groups = findMindmapPathGroups(model, charA.name, charB.name);
+  const totalPaths = groups.reduce((acc, g) => acc + g.variants.length, 0);
 
-  if (!allVisibleList.length) {
+  if (!groups.length) {
     summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • Brak połączenia`;
     pathsEl.innerHTML = `<div class="sub">Brak połączenia między ${escapeHtml(charA.name)} a ${escapeHtml(charB.name)}.</div>`;
     return;
   }
 
-  summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • Główne trasy: <strong>${primary.length}</strong>${
-    extra.length ? ` <span class="sub">(+${extra.length} wariantów)</span>` : ""
-  }`;
+  summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • Grupy tras: <strong>${groups.length}</strong> <span class="sub">(łącznie ${totalPaths})</span>`;
 
-  const cardsHtml = allVisibleList
-    .map((p, idx) => {
-      const middles = p.slice(1, -1);
+  pathsEl.innerHTML = groups
+    .map((g, gIdx) => {
+      const p = g.representative;
+      const extraCount = g.variants.length - 1;
+      const isExpanded = mindmapExpandedGroups.has(g.id);
+      const diffsSummary = extraCount > 0
+        ? g.variants.slice(1).map((v) => describeVariantDiff(p, v)).join(" • ")
+        : "";
+
+      const extraHtml = isExpanded && extraCount > 0
+        ? `
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(167,139,250,0.22);display:flex;flex-direction:column;gap:6px;">
+            ${g.variants.slice(1).map((v) => `
+              <div class="sub" style="line-height:1.4;">${escapeHtml(v.join(" → "))}</div>
+            `).join("")}
+          </div>
+        `
+        : "";
+
       return `
-        <button type="button" class="mindmap-path-card" data-mm-path-idx="${idx}">
-          <div class="mindmap-card-head">
+        <div class="mindmap-path-card" data-mm-group-idx="${gIdx}">
+          <div class="mindmap-card-head" style="cursor:pointer;" data-mm-select-group="${gIdx}">
             <span class="mindmap-card-title">${escapeHtml(p.join(" → "))}</span>
             <span class="mindmap-badge">${p.length - 1} ${p.length - 1 === 1 ? "krok" : "kroki"}</span>
           </div>
-          <p class="mindmap-card-desc">${
-            middles.length ? `Po drodze: ${escapeHtml(middles.join(" → "))}` : "Bezpośrednio"
-          }</p>
-        </button>
+          ${
+            extraCount > 0
+              ? `<p class="mindmap-card-desc">Podobne warianty (${extraCount}): ${escapeHtml(diffsSummary)}</p>`
+              : `<p class="mindmap-card-desc">${p.length === 2 ? "Bezpośrednio" : `Po drodze: ${escapeHtml(p.slice(1, -1).join(" → "))}`}</p>`
+          }
+          ${
+            extraCount > 0
+              ? `<button type="button" class="mindmap-more-btn" data-mm-expand-id="${escapeAttr(g.id)}" style="margin-top:6px;padding:4px 8px;font-size:11px;">${
+                  isExpanded ? "Ukryj warianty" : `Pokaż warianty (${extraCount})`
+                }</button>`
+              : ""
+          }
+          ${extraHtml}
+        </div>
       `;
     })
     .join("");
 
-  const toggleMoreHtml = extra.length
-    ? `<button type="button" class="mindmap-more-btn" id="mmToggleMorePathsBtn">${
-        mindmapShowAllPaths ? "Zwiń podobne warianty" : `Pokaż też podobne warianty (+${extra.length})`
-      }</button>`
-    : "";
-
-  pathsEl.innerHTML = cardsHtml + toggleMoreHtml;
-
-  pathsEl.querySelectorAll("[data-mm-path-idx]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.dataset.mmPathIdx);
-      if (mindmapActivePathIdx === idx) {
+  pathsEl.querySelectorAll("[data-mm-select-group]").forEach((head) => {
+    head.addEventListener("click", () => {
+      const gIdx = Number(head.dataset.mmSelectGroup);
+      const card = pathsEl.querySelector(`[data-mm-group-idx="${gIdx}"]`);
+      if (mindmapActivePathIdx === gIdx) {
         mindmapActivePathIdx = -1;
         mindmapHighlightedPathNodes = null;
       } else {
-        mindmapActivePathIdx = idx;
-        mindmapHighlightedPathNodes = allVisibleList[idx];
+        mindmapActivePathIdx = gIdx;
+        // Podświetlamy wszystkie węzły z danej grupy wariantów
+        const allGroupNodes = new Set();
+        groups[gIdx].variants.forEach((v) => v.forEach((node) => allGroupNodes.add(node)));
+        mindmapHighlightedPathNodes = Array.from(allGroupNodes);
       }
 
-      pathsEl.querySelectorAll("[data-mm-path-idx]").forEach((b, bIdx) => {
-        b.classList.toggle("active-path", bIdx === mindmapActivePathIdx);
+      pathsEl.querySelectorAll("[data-mm-group-idx]").forEach((c, idx) => {
+        c.classList.toggle("active-path", idx === mindmapActivePathIdx);
       });
 
       applyMindmapPathHighlight();
     });
   });
 
-  const moreBtn = document.getElementById("mmToggleMorePathsBtn");
-  if (moreBtn) {
-    moreBtn.addEventListener("click", () => {
-      mindmapShowAllPaths = !mindmapShowAllPaths;
+  pathsEl.querySelectorAll("[data-mm-expand-id]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const gid = btn.dataset.mmExpandId;
+      if (mindmapExpandedGroups.has(gid)) {
+        mindmapExpandedGroups.delete(gid);
+      } else {
+        mindmapExpandedGroups.add(gid);
+      }
       renderMindmapMatcher(model);
     });
-  }
+  });
 }
 
 function renderMindmapDetail(model) {
@@ -680,7 +706,7 @@ function bindMindmapEvents() {
   const hideLeavesBtn = document.getElementById("mmHideLeavesBtn");
 
   const onQueryChanged = () => {
-    mindmapShowAllPaths = false;
+    mindmapExpandedGroups.clear();
     if (mindmapFocusPairOnly) {
       initMindmapGraph();
     } else {
