@@ -2,6 +2,7 @@ let mindmapFocusPairOnly = false;
 let mindmapHideLeaves = false;
 let mindmapHideTinyInSummary = true;
 let mindmapIncludeStoryThreads = false;
+let mindmapSkipOtherChars = false;
 let mindmapSkipQuery = "";
 let mindmapExpandedGroups = new Set();
 
@@ -100,6 +101,11 @@ function getMindmapNodeMeta(nodeId) {
 
 function getMindmapCharKind(nodeId) {
   return getMindmapNodeMeta(nodeId).kind;
+}
+
+function isMindmapCharacterNode(nodeId) {
+  const k = getMindmapCharKind(nodeId);
+  return k === "main" || k === "external";
 }
 
 function getMindmapNodeLabel(nodeId) {
@@ -421,11 +427,6 @@ function hasDirectEdge(model, aId, bId) {
   return Boolean(model.adj.get(aId) && model.adj.get(aId).has(bId));
 }
 
-// Znajduje ścieżki między startId a goalId z uwzględnieniem:
-// 1) pominiętych węzłów/postaci (poza startId i goalId)
-// 2) priorytetyzacji: bezpośrednie połączenie / krótsze mosty na wierzchu,
-//    a gdy osoby już mają bezpośrednie połączenie, dłuższe drogi przez inne węzły są
-//    traktowane jako warianty / wątki fabularne (chyba że włączony jest tryb wątków)
 function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
   if (!startId || !goalId || startId === goalId) return [];
   if (skippedIds.has(startId) || skippedIds.has(goalId)) return [];
@@ -443,6 +444,10 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
     for (const nxt of model.adj.get(curr) || []) {
       if (visited.has(nxt)) continue;
       if (skippedIds.has(nxt)) continue;
+      // Gdy aktywny jest przycisk "Pomiń postacie", odrzucamy inne osoby na trasie A ↔ B
+      if (mindmapSkipOtherChars && nxt !== goalId && isMindmapCharacterNode(nxt)) {
+        continue;
+      }
       visited.add(nxt);
       path.push(nxt);
       dfs(nxt, visited, path);
@@ -456,10 +461,6 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
 
   const directExists = hasDirectEdge(model, startId, goalId);
 
-  // Priorytet ścieżki: niższy numer = wyższy priorytet
-  // 0 = bezpośrednie połączenie (1 krok)
-  // 1 = krótka ścieżka (<= 3 kroki)
-  // 2 = dłuższa ścieżka / wątek fabularny (> 3 kroki lub pośrednia przy bezpośrednim połączeniu)
   function getPathPriority(path) {
     if (path.length === 2) return 0;
     if (directExists) return 2;
@@ -508,8 +509,6 @@ function findMindmapPathGroups(model, startId, goalId, skippedIds = new Set()) {
     return formatPathLabels(a.representative).localeCompare(formatPathLabels(b.representative), "pl");
   });
 
-  // Jeśli start i goal mają bezpośrednie połączenie, a tryb wątków fabularnych nie jest włączony,
-  // trzymamy bezpośrednie połączenie jako główne, a resztę wpinamy jako warianty wątku fabularnego
   if (directExists && !mindmapIncludeStoryThreads && allGroups.length > 1) {
     const mainGroup = allGroups[0];
     const storyVariants = allGroups.slice(1).flatMap((g) => g.variants);
@@ -609,16 +608,19 @@ function updateMindmapToolbarButtons() {
   const focusBtn = document.getElementById("mmFocusPairBtn");
   const leavesBtn = document.getElementById("mmHideLeavesBtn");
   const storyBtn = document.getElementById("mmStoryModeBtn");
+  const skipCharsBtn = document.getElementById("mmSkipCharsBtn");
   const hintEl = document.getElementById("mmGraphHint");
 
   if (focusBtn) focusBtn.classList.toggle("is-toggled", mindmapFocusPairOnly);
   if (leavesBtn) leavesBtn.classList.toggle("is-toggled", mindmapHideLeaves);
   if (storyBtn) storyBtn.classList.toggle("is-toggled", mindmapIncludeStoryThreads);
+  if (skipCharsBtn) skipCharsBtn.classList.toggle("is-toggled", mindmapSkipOtherChars);
 
   if (hintEl) {
     const parts = [];
     if (mindmapFocusPairOnly) parts.push("widok tylko ścieżek A ↔ B");
     if (mindmapHideLeaves) parts.push("ukryte luźne końcówki");
+    if (mindmapSkipOtherChars) parts.push("bez pośrednich postaci");
     if (mindmapSkipQuery.trim()) parts.push(`pominięto: ${mindmapSkipQuery.trim()}`);
     hintEl.textContent = parts.length ? `Aktywne filtry: ${parts.join(" • ")}` : "Przeciągaj lub kliknij węzeł";
   }
@@ -891,6 +893,7 @@ function bindMindmapEvents() {
   const clearB = document.getElementById("mmClearB");
   const clearSkip = document.getElementById("mmClearSkip");
   const storyBtn = document.getElementById("mmStoryModeBtn");
+  const skipCharsBtn = document.getElementById("mmSkipCharsBtn");
   const resetBtn = document.getElementById("mmResetBtn");
   const focusPairBtn = document.getElementById("mmFocusPairBtn");
   const hideLeavesBtn = document.getElementById("mmHideLeavesBtn");
@@ -900,6 +903,7 @@ function bindMindmapEvents() {
     if (mindmapFocusPairOnly) {
       initMindmapGraph();
     } else {
+      updateMindmapToolbarButtons();
       renderMindmapMatcher(buildMindmapGraphModel(mindmapRowsData));
     }
   };
@@ -943,8 +947,13 @@ function bindMindmapEvents() {
   if (storyBtn) {
     storyBtn.addEventListener("click", () => {
       mindmapIncludeStoryThreads = !mindmapIncludeStoryThreads;
-      updateMindmapToolbarButtons();
-      renderMindmapMatcher(buildMindmapGraphModel(mindmapRowsData));
+      onQueryChanged();
+    });
+  }
+  if (skipCharsBtn) {
+    skipCharsBtn.addEventListener("click", () => {
+      mindmapSkipOtherChars = !mindmapSkipOtherChars;
+      onQueryChanged();
     });
   }
   if (focusPairBtn) {
