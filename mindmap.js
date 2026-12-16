@@ -598,8 +598,8 @@ function bindMindmapEvents() {
 async function loadMindmapData() {
   const statusEl = document.getElementById("mmStatus");
   if (!MINDMAP_CSV_URL) {
-    mindmapRowsData = [...FALLBACK_MINDMAP_ROWS];
-    if (statusEl) statusEl.textContent = "Dane przykładowe mapy myśli.";
+    mindmapRowsData = [];
+    if (statusEl) statusEl.textContent = "Brak skonfigurowanego linku CSV mapy myśli.";
     return;
   }
 
@@ -609,16 +609,19 @@ async function loadMindmapData() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const csvText = await res.text();
     const parsed = parseMindmapCsvText(csvText);
-    if (parsed.length) {
-      mindmapRowsData = parsed;
-      if (statusEl) statusEl.textContent = `Załadowano ${mindmapRowsData.length} wierszy mapy myśli.`;
-    } else if (statusEl) {
-      statusEl.textContent = "CSV mapy myśli pusty — używam danych przykładowych.";
+    mindmapRowsData = parsed;
+    if (statusEl) {
+      statusEl.textContent = parsed.length
+        ? `Załadowano ${mindmapRowsData.length} wierszy mapy myśli.`
+        : "CSV mapy myśli jest pusty.";
+    }
+    if (mindmapInitialized) {
+      initMindmapGraph();
     }
   } catch (err) {
-    mindmapRowsData = [...FALLBACK_MINDMAP_ROWS];
+    mindmapRowsData = [];
     if (statusEl) {
-      statusEl.textContent = `Nie udało się pobrać CSV (${err.message}) — używam danych przykładowych.`;
+      statusEl.textContent = `Nie udało się pobrać CSV (${err.message}).`;
     }
   }
 }
@@ -627,14 +630,6 @@ function renderMindmapTab() {
   if (!mindmapInitialized) {
     mindmapInitialized = true;
     bindMindmapEvents();
-    initMindmapGraph();
-  } else {
-    const model = buildMindmapGraphModel(mindmapRowsData);
-    renderMindmapMatcher(model);
-    renderMindmapDetail(model);
-    if (mindmapNetwork) {
-      mindmapNetwork.redraw();
-      mindmapNetwork.fit({ animation: false });
-    }
   }
+  initMindmapGraph();
 }
