@@ -1049,15 +1049,11 @@ const MINDMAP_CSV_URL =
 const MINDMAP_GRAY_COLOR = "#7c7396";
 const MINDMAP_EXTERNAL_CHAR_COLOR = "#738c96";
 
-const FALLBACK_MINDMAP_ROWS = [
-  { ktoco: "Molly", wezly: "Alchemia, Lambert, Broń, SCR, Gawain_X" },
-  { ktoco: "Alchemia", wezly: "Składniki, Cech" },
-  { ktoco: "Eliot", wezly: "Miasto Lalek, Składniki, Gawain_X" }
-];
+const FALLBACK_MINDMAP_ROWS = [];
 
 const mindmapExternalCharNames = new Set();
 
-let mindmapRowsData = [...FALLBACK_MINDMAP_ROWS];
+let mindmapRowsData = [];
 let mindmapQueryA = "Molly";
 let mindmapQueryB = "Eliot";
 let mindmapSelectedNodeId = null;
