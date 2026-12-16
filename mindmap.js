@@ -153,7 +153,7 @@ function computeMindmapClusteredPositions(model) {
 
   nodes.forEach((id, idx) => {
     const angle = idx * 2.3999632;
-    const r = 40 + Math.sqrt(idx + 1) * 35;
+    const r = 45 + Math.sqrt(idx + 1) * 38;
     pos.set(id, {
       x: r * Math.cos(angle),
       y: r * Math.sin(angle)
@@ -521,6 +521,11 @@ function initMindmapGraph() {
   mindmapNodesDS = new vis.DataSet(visNodes);
   mindmapEdgesDS = new vis.DataSet(model.edges);
 
+  if (mindmapNetwork) {
+    mindmapNetwork.destroy();
+    mindmapNetwork = null;
+  }
+
   mindmapNetwork = new vis.Network(
     container,
     { nodes: mindmapNodesDS, edges: mindmapEdgesDS },
@@ -531,8 +536,6 @@ function initMindmapGraph() {
     }
   );
 
-  mindmapNetwork.fit({ animation: false });
-
   mindmapNetwork.on("click", (params) => {
     if (params.nodes && params.nodes.length) {
       mindmapSelectedNodeId = params.nodes[0];
@@ -542,6 +545,13 @@ function initMindmapGraph() {
 
   renderMindmapMatcher(model);
   renderMindmapDetail(model);
+
+  requestAnimationFrame(() => {
+    if (mindmapNetwork) {
+      mindmapNetwork.redraw();
+      mindmapNetwork.fit({ animation: false });
+    }
+  });
 }
 
 function bindMindmapEvents() {
