@@ -451,7 +451,16 @@ function renderFilters() {
   const container = document.getElementById("filterControls");
   container.innerHTML = "";
 
-  if (activeView === "home" || activeView === "characters" || activeView === "relations" || activeView === "craft" || activeView === "notes") return;
+  if (
+    activeView === "home" ||
+    activeView === "characters" ||
+    activeView === "relations" ||
+    activeView === "craft" ||
+    activeView === "notes" ||
+    activeView === "mindmap"
+  ) {
+    return;
+  }
 
   const allBtn = document.createElement("button");
   allBtn.className = `filter-btn ${activeFilter === "ALL" ? "active" : ""}`;
@@ -504,6 +513,9 @@ function renderAll() {
   }
   if (activeView === "notes") {
     renderCustomNotes();
+  }
+  if (activeView === "mindmap") {
+    renderMindmapTab();
   }
 }
 
@@ -650,6 +662,7 @@ async function init() {
   await loadCraftData();
   await loadCharacterLoreData();
   await loadCustomNotesData();
+  await loadMindmapData();
 
   renderAll();
 }
