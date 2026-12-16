@@ -1042,3 +1042,28 @@ let rawRelationsNodes = [];
 let rawRelationsEdges = [];
 let selectedRelationCharId = null;
 let relationsInitialized = false;
+
+const MINDMAP_CSV_URL =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSlet5JvE8C_t7HSUydp-eC2o26HHX6DiSHTE9xMd76v7z7yjBKgtvvxPpSNgR8DZArBupy9tMG2DEQ/pub?gid=769942968&single=true&output=csv";
+
+const MINDMAP_GRAY_COLOR = "#7c7396";
+const MINDMAP_EXTERNAL_CHAR_COLOR = "#738c96";
+
+const FALLBACK_MINDMAP_ROWS = [
+  { ktoco: "Molly", wezly: "Alchemia, Lambert, Broń, SCR, Gawain_X" },
+  { ktoco: "Alchemia", wezly: "Składniki, Cech" },
+  { ktoco: "Eliot", wezly: "Miasto Lalek, Składniki, Gawain_X" }
+];
+
+const mindmapExternalCharNames = new Set();
+
+let mindmapRowsData = [...FALLBACK_MINDMAP_ROWS];
+let mindmapQueryA = "Molly";
+let mindmapQueryB = "Eliot";
+let mindmapSelectedNodeId = null;
+let mindmapHighlightedPathNodes = null;
+let mindmapActivePathIdx = -1;
+let mindmapNetwork = null;
+let mindmapNodesDS = null;
+let mindmapEdgesDS = null;
+let mindmapInitialized = false;
