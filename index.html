@@ -264,55 +264,63 @@
       </div>
     </section>
 <!-- 9. MAPA MYŚLI -->
-<section class="view-section" id="view-mindmap">
-  <div class="notes-toolbar">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
-      <div>
-        <h2 style="margin:0 0 4px;font-size:18px;">Mapa myśli — wspólne węzły i ścieżki</h2>
-        <div class="sub" id="mmStatus">Ładowanie danych...</div>
-      </div>
-      <button type="button" class="small-action-btn" id="mmResetBtn">Wyśrodkuj graf</button>
-    </div>
-  </div>
-
-  <div class="mindmap-workspace">
-    <div class="mindmap-canvas-card">
-      <div class="mindmap-canvas-top">
-        <h3>Graf powiązań</h3>
-        <span class="sub">Przeciągaj lub kliknij węzeł</span>
-      </div>
-      <div id="mindmapGraph"></div>
-      <div class="mindmap-legend">
-        <span><i class="mindmap-dot" style="background:#d8b4fe"></i> Nasza postać</span>
-        <span><i class="mindmap-dot" style="background:#738c96"></i> Postać spoza listy (_X)</span>
-        <span><i class="mindmap-dot" style="background:#7c7396"></i> Pozostałe węzły</span>
-      </div>
-    </div>
-
-    <aside class="mindmap-side">
-      <div class="mindmap-box">
-        <h3>Ścieżki między postaciami</h3>
-        <div class="mindmap-search-grid">
-          <div class="mindmap-search-row">
-            <input type="text" id="mmSearchA" class="mindmap-input" placeholder="Postać A..." autocomplete="off" />
-            <button type="button" class="mindmap-clear-btn" id="mmClearA" title="Wyczyść">×</button>
+    <section class="view-section" id="view-mindmap">
+      <div class="notes-toolbar">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h2 style="margin:0 0 4px;font-size:18px;">Mapa myśli — wspólne węzły i ścieżki</h2>
+            <div class="sub" id="mmStatus">Ładowanie danych...</div>
           </div>
-          <div class="mindmap-search-row">
-            <input type="text" id="mmSearchB" class="mindmap-input" placeholder="Postać B..." autocomplete="off" />
-            <button type="button" class="mindmap-clear-btn" id="mmClearB" title="Wyczyść">×</button>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <button type="button" class="small-action-btn" id="mmFocusPairBtn" title="Pokaż na grafie tylko węzły łączące Postać A i Postać B">
+              Tylko ścieżki A ↔ B
+            </button>
+            <button type="button" class="small-action-btn" id="mmHideLeavesBtn" title="Ukryj węzły z tylko jednym połączeniem">
+              Ukryj luźne końcówki
+            </button>
+            <button type="button" class="small-action-btn" id="mmResetBtn">Wyśrodkuj graf</button>
           </div>
         </div>
-        <div id="mmSummary" class="sub"></div>
-        <div id="mmPaths" class="mindmap-list"></div>
       </div>
 
-      <div class="mindmap-box">
-        <h3>Wybrany węzeł</h3>
-        <div id="mmDetail" class="sub">Kliknij dowolny węzeł na grafie.</div>
+      <div class="mindmap-workspace">
+        <div class="mindmap-canvas-card">
+          <div class="mindmap-canvas-top">
+            <h3>Graf powiązań</h3>
+            <span class="sub" id="mmGraphHint">Przeciągaj lub kliknij węzeł</span>
+          </div>
+          <div id="mindmapGraph"></div>
+          <div class="mindmap-legend">
+            <span><i class="mindmap-dot" style="background:#d8b4fe"></i> Nasza postać</span>
+            <span><i class="mindmap-dot" style="background:#738c96"></i> Postać spoza listy (_X)</span>
+            <span><i class="mindmap-dot" style="background:#7c7396"></i> Pozostałe węzły</span>
+          </div>
+        </div>
+
+        <aside class="mindmap-side">
+          <div class="mindmap-box">
+            <h3>Ścieżki między postaciami</h3>
+            <div class="mindmap-search-grid">
+              <div class="mindmap-search-row">
+                <input type="text" id="mmSearchA" class="mindmap-input" placeholder="Postać A..." autocomplete="off" />
+                <button type="button" class="mindmap-clear-btn" id="mmClearA" title="Wyczyść">×</button>
+              </div>
+              <div class="mindmap-search-row">
+                <input type="text" id="mmSearchB" class="mindmap-input" placeholder="Postać B..." autocomplete="off" />
+                <button type="button" class="mindmap-clear-btn" id="mmClearB" title="Wyczyść">×</button>
+              </div>
+            </div>
+            <div id="mmSummary" class="sub"></div>
+            <div id="mmPaths" class="mindmap-list"></div>
+          </div>
+
+          <div class="mindmap-box">
+            <h3>Wybrany węzeł</h3>
+            <div id="mmDetail" class="sub">Kliknij dowolny węzeł na grafie.</div>
+          </div>
+        </aside>
       </div>
-    </aside>
-  </div>
-</section>
+    </section>
     <!-- POPUP RELACJI -->
     <div id="rpg-popup" role="dialog" aria-modal="true">
       <div class="rpg-popup-card">
