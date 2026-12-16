@@ -1,65 +1,155 @@
 let mindmapFocusPairOnly = false;
 let mindmapHideLeaves = false;
+let mindmapHideTinyInSummary = true;
 let mindmapExpandedGroups = new Set();
 
-const mindmapCanonicalLabels = new Map();
+// Mapa: znormalizowane id -> { id, label, kind }
+// kind: "main" | "external" | "hub" | "tiny"
+const mindmapNodeMetaMap = new Map();
 
-function canonicalizeMindmapLabel(raw) {
-  const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
-  if (!cleaned) return "";
-  const key = cleaned.toLowerCase();
-  if (!mindmapCanonicalLabels.has(key)) {
-    mindmapCanonicalLabels.set(key, cleaned);
-  }
-  return mindmapCanonicalLabels.get(key);
+function normalizeNodeId(raw) {
+  return String(raw || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
 }
 
-function parseMindmapToken(raw) {
+function registerOrParseToken(raw) {
   const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
-  if (!cleaned) return { name: "", isExternalChar: false };
+  if (!cleaned) return { id: "", label: "", kind: "tiny" };
 
+  // 1. Postać spoza listy: nazwa_X
   const extMatch = cleaned.match(/^(.+?)_x$/i);
   if (extMatch) {
-    const baseName = extMatch[1].trim();
-    const canon = mainCanonicalMap.get(baseName.toLowerCase()) || canonicalizeMindmapLabel(baseName);
-    if (canon) mindmapExternalCharNames.add(canon.toLowerCase());
-    return { name: canon, isExternalChar: true };
+    const baseLabel = extMatch[1].trim().replace(/\s+/g, " ");
+    const mainCanon = mainCanonicalMap.get(baseLabel.toLowerCase());
+    const finalLabel = mainCanon || baseLabel;
+    const id = normalizeNodeId(finalLabel);
+    const kind = mainCanon ? "main" : "external";
+
+    if (kind === "external" && id) {
+      mindmapExternalCharNames.add(id);
+    }
+    if (id && !mindmapNodeMetaMap.has(id)) {
+      mindmapNodeMetaMap.set(id, { id, label: finalLabel, kind });
+    }
+    return { id, label: finalLabel, kind };
   }
 
-  const canon = mainCanonicalMap.get(cleaned.toLowerCase()) || canonicalizeMindmapLabel(cleaned);
-  return {
-    name: canon,
-    isExternalChar: mindmapExternalCharNames.has(canon.toLowerCase())
-  };
+  // 2. Główny Węzeł: nazwa_0
+  const hubMatch = cleaned.match(/^(.+?)_0$/);
+  if (hubMatch) {
+    const baseLabel = hubMatch[1].trim().replace(/\s+/g, " ");
+    const mainCanon = mainCanonicalMap.get(baseLabel.toLowerCase());
+    if (mainCanon) {
+      const id = normalizeNodeId(mainCanon);
+      if (!mindmapNodeMetaMap.has(id)) {
+        mindmapNodeMetaMap.set(id, { id, label: mainCanon, kind: "main" });
+      }
+      return { id, label: mainCanon, kind: "main" };
+    }
+
+    const id = normalizeNodeId(baseLabel);
+    const existing = mindmapNodeMetaMap.get(id);
+    const finalLabel = existing ? existing.label : baseLabel;
+    mindmapNodeMetaMap.set(id, { id, label: finalLabel, kind: "hub" });
+    return { id, label: finalLabel, kind: "hub" };
+  }
+
+  // 3. Nasza postać (wykrywane automatycznie po nazwie)
+  const mainCanon = mainCanonicalMap.get(cleaned.toLowerCase());
+  if (mainCanon) {
+    const id = normalizeNodeId(mainCanon);
+    if (!mindmapNodeMetaMap.has(id)) {
+      mindmapNodeMetaMap.set(id, { id, label: mainCanon, kind: "main" });
+    }
+    return { id, label: mainCanon, kind: "main" };
+  }
+
+  // 4. Jeśli wcześniej w arkuszu pojawiło się _X albo _0 dla tej nazwy, zachowujemy ten typ
+  const id = normalizeNodeId(cleaned);
+  if (mindmapExternalCharNames.has(id)) {
+    const existing = mindmapNodeMetaMap.get(id);
+    const finalLabel = existing ? existing.label : cleaned;
+    mindmapNodeMetaMap.set(id, { id, label: finalLabel, kind: "external" });
+    return { id, label: finalLabel, kind: "external" };
+  }
+
+  const prevMeta = mindmapNodeMetaMap.get(id);
+  if (prevMeta) {
+    return prevMeta;
+  }
+
+  // 5. Brak końcówki i nie jest postacią -> węzeł malutki
+  const meta = { id, label: cleaned, kind: "tiny" };
+  mindmapNodeMetaMap.set(id, meta);
+  return meta;
 }
 
-function getMindmapCharKind(label) {
-  const low = String(label || "").trim().toLowerCase();
-  if (mainCanonicalMap.has(low)) return "main";
-  if (mindmapExternalCharNames.has(low)) return "external";
-  return "none";
+function getMindmapNodeMeta(nodeId) {
+  const id = normalizeNodeId(nodeId);
+  if (mindmapNodeMetaMap.has(id)) return mindmapNodeMetaMap.get(id);
+
+  const mainCanon = mainCanonicalMap.get(id);
+  if (mainCanon) return { id, label: mainCanon, kind: "main" };
+  if (mindmapExternalCharNames.has(id)) return { id, label: nodeId, kind: "external" };
+  return { id, label: String(nodeId || ""), kind: "tiny" };
 }
 
-function getMindmapNodeColor(label) {
-  const kind = getMindmapCharKind(label);
-  if (kind === "main") return characterColorMap.get(label.toLowerCase()) || MINDMAP_GRAY_COLOR;
-  if (kind === "external") return MINDMAP_EXTERNAL_CHAR_COLOR;
+function getMindmapCharKind(nodeId) {
+  return getMindmapNodeMeta(nodeId).kind;
+}
+
+function getMindmapNodeLabel(nodeId) {
+  return getMindmapNodeMeta(nodeId).label;
+}
+
+function getMindmapNodeColor(nodeId) {
+  const meta = getMindmapNodeMeta(nodeId);
+  if (meta.kind === "main") {
+    return characterColorMap.get(meta.label.toLowerCase()) || MINDMAP_GRAY_COLOR;
+  }
+  if (meta.kind === "external") {
+    return MINDMAP_EXTERNAL_CHAR_COLOR;
+  }
+  if (meta.kind === "hub") {
+    return "#c084fc";
+  }
   return MINDMAP_GRAY_COLOR;
 }
 
 function splitMindmapTokens(raw) {
   return String(raw || "")
     .split(/[,;]+/)
-    .map((s) => parseMindmapToken(s).name)
+    .map((s) => registerOrParseToken(s).id)
     .filter(Boolean);
 }
 
 function rebuildMindmapExternalSet(rows) {
   mindmapExternalCharNames.clear();
-  mindmapCanonicalLabels.clear();
+  mindmapNodeMetaMap.clear();
+
+  MAIN_CHARACTERS.forEach((c) => {
+    const id = normalizeNodeId(c.name);
+    mindmapNodeMetaMap.set(id, { id, label: c.name, kind: "main" });
+  });
+
+  // Pierwszy przebieg: rejestrujemy jawne _X oraz _0, aby ujednolicić ich typ w całym grafie
   rows.forEach((r) => {
-    String(r.ktoco || "").split(/[,;]+/).forEach((t) => parseMindmapToken(t));
-    String(r.wezly || "").split(/[,;]+/).forEach((t) => parseMindmapToken(t));
+    [...String(r.ktoco || "").split(/[,;]+/), ...String(r.wezly || "").split(/[,;]+/)].forEach((raw) => {
+      const cleaned = String(raw || "").trim().replace(/\s+/g, " ");
+      if (!cleaned) return;
+      if (/_x$/i.test(cleaned) || /_0$/.test(cleaned)) {
+        registerOrParseToken(cleaned);
+      }
+    });
+  });
+
+  // Drugi przebieg: rejestrujemy pozostałe węzły
+  rows.forEach((r) => {
+    [...String(r.ktoco || "").split(/[,;]+/), ...String(r.wezly || "").split(/[,;]+/)].forEach((raw) => {
+      registerOrParseToken(raw);
+    });
   });
 }
 
@@ -101,20 +191,20 @@ function buildMindmapGraphModel(rows) {
     adj.get(b).add(a);
   }
 
-  function addEdge(from, to, color) {
-    if (!from || !to || from === to) return;
-    nodesSet.add(from);
-    nodesSet.add(to);
-    addAdj(from, to);
+  function addEdge(fromId, toId, color) {
+    if (!fromId || !toId || fromId === toId) return;
+    nodesSet.add(fromId);
+    nodesSet.add(toId);
+    addAdj(fromId, toId);
 
-    const key = [from.toLowerCase(), to.toLowerCase()].sort().join("--");
+    const key = [fromId, toId].sort().join("--");
     if (edgeSeen.has(key)) return;
     edgeSeen.add(key);
 
     edges.push({
       id: `mm_e_${edges.length}`,
-      from,
-      to,
+      from: fromId,
+      to: toId,
       baseColor: color,
       arrows: "",
       smooth: false,
@@ -128,28 +218,31 @@ function buildMindmapGraphModel(rows) {
   }
 
   rows.forEach((r) => {
-    const source = parseMindmapToken(r.ktoco).name;
-    const targets = splitMindmapTokens(r.wezly);
-    if (!source) return;
+    const sourceId = registerOrParseToken(r.ktoco).id;
+    const targetIds = splitMindmapTokens(r.wezly);
+    if (!sourceId) return;
 
-    nodesSet.add(source);
-    const srcKind = getMindmapCharKind(source);
-    const edgeCol = srcKind === "main" ? characterColorMap.get(source.toLowerCase()) : MINDMAP_GRAY_COLOR;
+    nodesSet.add(sourceId);
+    const srcMeta = getMindmapNodeMeta(sourceId);
+    const edgeCol =
+      srcMeta.kind === "main"
+        ? characterColorMap.get(srcMeta.label.toLowerCase()) || MINDMAP_GRAY_COLOR
+        : MINDMAP_GRAY_COLOR;
 
-    targets.forEach((t) => {
-      addEdge(source, t, edgeCol);
-      if (!tagOwners.has(t)) tagOwners.set(t, new Set());
-      tagOwners.get(t).add(source);
+    targetIds.forEach((tId) => {
+      addEdge(sourceId, tId, edgeCol);
+      if (!tagOwners.has(tId)) tagOwners.set(tId, new Set());
+      tagOwners.get(tId).add(sourceId);
     });
   });
 
-  tagOwners.forEach((ownersSet, sharedNode) => {
+  tagOwners.forEach((ownersSet, sharedNodeId) => {
     const owners = Array.from(ownersSet);
     if (owners.length >= 2) {
       for (let i = 0; i < owners.length; i++) {
         for (let j = i + 1; j < owners.length; j++) {
-          addAdj(owners[i], sharedNode);
-          addAdj(sharedNode, owners[j]);
+          addAdj(owners[i], sharedNodeId);
+          addAdj(sharedNodeId, owners[j]);
         }
       }
     }
@@ -261,15 +354,16 @@ function getAllMindmapSelectableCharacters(model) {
   const seen = new Set();
 
   MAIN_CHARACTERS.forEach((c) => {
-    seen.add(c.name.toLowerCase());
-    list.push({ name: c.name, isExternal: false });
+    const id = normalizeNodeId(c.name);
+    seen.add(id);
+    list.push({ id, name: c.name, isExternal: false });
   });
 
-  (model.nodes || []).forEach((n) => {
-    const low = n.toLowerCase();
-    if (mindmapExternalCharNames.has(low) && !seen.has(low)) {
-      seen.add(low);
-      list.push({ name: n, isExternal: true });
+  (model.nodes || []).forEach((nodeId) => {
+    const meta = getMindmapNodeMeta(nodeId);
+    if (meta.kind === "external" && !seen.has(meta.id)) {
+      seen.add(meta.id);
+      list.push({ id: meta.id, name: meta.label, isExternal: true });
     }
   });
 
@@ -280,87 +374,92 @@ function resolveMindmapCharacterQuery(q, allChars) {
   const clean = String(q || "").trim().toLowerCase();
   if (!clean) return null;
 
-  const exact = allChars.find((c) => c.name.toLowerCase() === clean);
+  const exact = allChars.find((c) => c.name.toLowerCase() === clean || c.id === clean);
   if (exact) return exact;
 
   const prefix = allChars.find((c) => c.name.toLowerCase().startsWith(clean));
   return prefix || null;
 }
 
-function countDifferencesSameLength(pathA, pathB) {
-  if (pathA.length !== pathB.length) return Infinity;
-  let diffs = 0;
-  for (let i = 0; i < pathA.length; i++) {
-    if (pathA[i].toLowerCase() !== pathB[i].toLowerCase()) diffs++;
-  }
-  return diffs;
+// Szkielet ścieżki: wyłącznie postacie (main/external) oraz Główne Węzły (hub / _0)
+function getStructuralBackbone(pathIds) {
+  return pathIds.filter((id) => {
+    const k = getMindmapCharKind(id);
+    return k === "main" || k === "external" || k === "hub";
+  });
 }
 
-function describeVariantDiff(repPath, altPath) {
-  const diffs = [];
-  for (let i = 0; i < repPath.length; i++) {
-    if (repPath[i].toLowerCase() !== altPath[i].toLowerCase()) {
-      diffs.push(`${repPath[i]} → ${altPath[i]}`);
-    }
-  }
-  return diffs.length ? diffs.join(", ") : altPath.join(" → ");
+function getTinyNodesInPath(pathIds) {
+  return pathIds.filter((id) => getMindmapCharKind(id) === "tiny");
 }
 
-// Znajduje ścieżki i spina w jedną grupę trasy tej samej długości,
-// które różnią się między sobą maksymalnie 1–2 przystankami
-function findMindmapPathGroups(model, start, goal) {
-  if (!start || !goal || start === goal) return [];
+function formatPathLabels(pathIds) {
+  return pathIds.map((id) => getMindmapNodeLabel(id)).join(" → ");
+}
+
+// Grupuje ścieżki według ich szkieletu (postacie + _0), żeby warianty różniące się
+// węzłami malutkimi nie zaśmiecały głównego zestawienia dopóki nie kliknie się w warianty
+function findMindmapPathGroups(model, startId, goalId) {
+  if (!startId || !goalId || startId === goalId) return [];
   const rawResults = [];
   const maxDepth = 8;
 
   function dfs(curr, visited, path) {
-    if (curr === goal) {
+    if (curr === goalId) {
       rawResults.push([...path]);
       return;
     }
     if (path.length > maxDepth) return;
 
     for (const nxt of model.adj.get(curr) || []) {
-      const low = nxt.toLowerCase();
-      if (visited.has(low)) continue;
-      visited.add(low);
+      if (visited.has(nxt)) continue;
+      visited.add(nxt);
       path.push(nxt);
       dfs(nxt, visited, path);
       path.pop();
-      visited.delete(low);
+      visited.delete(nxt);
     }
   }
 
-  dfs(start, new Set([start.toLowerCase()]), [start]);
-
+  dfs(startId, new Set([startId]), [startId]);
   if (!rawResults.length) return [];
 
   rawResults.sort((a, b) => {
     if (a.length !== b.length) return a.length - b.length;
-    return a.join(" → ").localeCompare(b.join(" → "), "pl");
+    return formatPathLabels(a).localeCompare(formatPathLabels(b), "pl");
   });
 
-  const groups = [];
+  const groupsByBackbone = new Map();
 
   for (const cand of rawResults) {
-    const matchingGroup = groups.find((g) => {
-      const diffCount = countDifferencesSameLength(g.representative, cand);
-      return diffCount >= 1 && diffCount <= 2;
-    });
+    const backbone = getStructuralBackbone(cand);
+    const backboneKey = backbone.join("|");
 
-    if (matchingGroup) {
-      matchingGroup.variants.push(cand);
-    } else {
-      const groupId = `${cand.length}__${cand.map((x) => x.toLowerCase()).join("|")}`;
-      groups.push({
-        id: groupId,
+    if (!groupsByBackbone.has(backboneKey)) {
+      groupsByBackbone.set(backboneKey, {
+        id: `grp__${backboneKey || cand.join("|")}`,
+        backbone,
         representative: cand,
         variants: [cand]
       });
+    } else {
+      const grp = groupsByBackbone.get(backboneKey);
+      // Jeśli nowa ścieżka jest krótsza przy tym samym szkielecie, staje się reprezentantem
+      if (cand.length < grp.representative.length) {
+        grp.variants.unshift(grp.representative);
+        grp.representative = cand;
+      } else {
+        grp.variants.push(cand);
+      }
     }
   }
 
-  return groups;
+  return Array.from(groupsByBackbone.values()).sort((a, b) => {
+    if (a.representative.length !== b.representative.length) {
+      return a.representative.length - b.representative.length;
+    }
+    return formatPathLabels(a.representative).localeCompare(formatPathLabels(b.representative), "pl");
+  });
 }
 
 function getFilteredGraphElements(model) {
@@ -370,17 +469,17 @@ function getFilteredGraphElements(model) {
 
   let allowedNodes = new Set(model.nodes);
 
-  if (mindmapFocusPairOnly && charA && charB && charA.name !== charB.name) {
-    const groups = findMindmapPathGroups(model, charA.name, charB.name);
-    const pathNodes = new Set([charA.name, charB.name]);
+  if (mindmapFocusPairOnly && charA && charB && charA.id !== charB.id) {
+    const groups = findMindmapPathGroups(model, charA.id, charB.id);
+    const pathNodes = new Set([charA.id, charB.id]);
     groups.forEach((g) => {
-      g.variants.forEach((p) => p.forEach((node) => pathNodes.add(node)));
+      g.variants.forEach((p) => p.forEach((nodeId) => pathNodes.add(nodeId)));
     });
     allowedNodes = pathNodes;
   }
 
   if (mindmapHideLeaves) {
-    const keepForced = new Set([charA?.name, charB?.name, mindmapSelectedNodeId].filter(Boolean));
+    const keepForced = new Set([charA?.id, charB?.id, mindmapSelectedNodeId].filter(Boolean));
     allowedNodes = new Set(
       Array.from(allowedNodes).filter((id) => {
         if (keepForced.has(id)) return true;
@@ -484,13 +583,13 @@ function renderMindmapMatcher(model) {
     return;
   }
 
-  if (charA.name === charB.name) {
+  if (charA.id === charB.id) {
     summaryEl.textContent = `Wybrano tę samą postać (${charA.name}).`;
     pathsEl.innerHTML = "";
     return;
   }
 
-  const groups = findMindmapPathGroups(model, charA.name, charB.name);
+  const groups = findMindmapPathGroups(model, charA.id, charB.id);
   const totalPaths = groups.reduce((acc, g) => acc + g.variants.length, 0);
 
   if (!groups.length) {
@@ -499,23 +598,36 @@ function renderMindmapMatcher(model) {
     return;
   }
 
-  summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • Grupy tras: <strong>${groups.length}</strong> <span class="sub">(łącznie ${totalPaths})</span>`;
+  summaryEl.innerHTML = `<strong>${escapeHtml(charA.name)}</strong> ↔ <strong>${escapeHtml(charB.name)}</strong> • Ścieżki: <strong>${groups.length}</strong> <span class="sub">(wariantów łącznie: ${totalPaths})</span>`;
 
   pathsEl.innerHTML = groups
     .map((g, gIdx) => {
-      const p = g.representative;
+      const repPath = g.representative;
+      const summaryPath = mindmapHideTinyInSummary
+        ? repPath.filter((id) => getMindmapCharKind(id) !== "tiny")
+        : repPath;
+      const displayMain = summaryPath.length >= 2 ? summaryPath : repPath;
+
+      const tinyInRep = getTinyNodesInPath(repPath).map((id) => getMindmapNodeLabel(id));
       const extraCount = g.variants.length - 1;
       const isExpanded = mindmapExpandedGroups.has(g.id);
-      const diffsSummary = extraCount > 0
-        ? g.variants.slice(1).map((v) => describeVariantDiff(p, v)).join(" • ")
-        : "";
 
-      const extraHtml = isExpanded && extraCount > 0
+      const variantsBoxHtml = isExpanded
         ? `
           <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(167,139,250,0.22);display:flex;flex-direction:column;gap:6px;">
-            ${g.variants.slice(1).map((v) => `
-              <div class="sub" style="line-height:1.4;">${escapeHtml(v.join(" → "))}</div>
-            `).join("")}
+            ${g.variants.map((v) => {
+              const vTiny = getTinyNodesInPath(v).map((id) => getMindmapNodeLabel(id));
+              return `
+                <div class="sub" style="line-height:1.45;">
+                  <div>${escapeHtml(formatPathLabels(v))}</div>
+                  ${
+                    vTiny.length
+                      ? `<div style="font-size:11px;opacity:0.8;">Węzły malutkie: ${escapeHtml(vTiny.join(", "))}</div>`
+                      : ""
+                  }
+                </div>
+              `;
+            }).join("")}
           </div>
         `
         : "";
@@ -523,22 +635,22 @@ function renderMindmapMatcher(model) {
       return `
         <div class="mindmap-path-card" data-mm-group-idx="${gIdx}">
           <div class="mindmap-card-head" style="cursor:pointer;" data-mm-select-group="${gIdx}">
-            <span class="mindmap-card-title">${escapeHtml(p.join(" → "))}</span>
-            <span class="mindmap-badge">${p.length - 1} ${p.length - 1 === 1 ? "krok" : "kroki"}</span>
+            <span class="mindmap-card-title">${escapeHtml(formatPathLabels(displayMain))}</span>
+            <span class="mindmap-badge">${repPath.length - 1} ${repPath.length - 1 === 1 ? "krok" : "kroki"}</span>
           </div>
           ${
-            extraCount > 0
-              ? `<p class="mindmap-card-desc">Podobne warianty (${extraCount}): ${escapeHtml(diffsSummary)}</p>`
-              : `<p class="mindmap-card-desc">${p.length === 2 ? "Bezpośrednio" : `Po drodze: ${escapeHtml(p.slice(1, -1).join(" → "))}`}</p>`
+            tinyInRep.length
+              ? `<p class="mindmap-card-desc">Pominięte węzły malutkie: ${escapeHtml(tinyInRep.join(", "))}</p>`
+              : `<p class="mindmap-card-desc">${displayMain.length === 2 ? "Bezpośrednio" : "Główne powiązanie"}</p>`
           }
           ${
             extraCount > 0
               ? `<button type="button" class="mindmap-more-btn" data-mm-expand-id="${escapeAttr(g.id)}" style="margin-top:6px;padding:4px 8px;font-size:11px;">${
-                  isExpanded ? "Ukryj warianty" : `Pokaż warianty (${extraCount})`
+                  isExpanded ? "Ukryj warianty" : `Pokaż warianty (+${extraCount})`
                 }</button>`
               : ""
           }
-          ${extraHtml}
+          ${variantsBoxHtml}
         </div>
       `;
     })
@@ -547,16 +659,14 @@ function renderMindmapMatcher(model) {
   pathsEl.querySelectorAll("[data-mm-select-group]").forEach((head) => {
     head.addEventListener("click", () => {
       const gIdx = Number(head.dataset.mmSelectGroup);
-      const card = pathsEl.querySelector(`[data-mm-group-idx="${gIdx}"]`);
       if (mindmapActivePathIdx === gIdx) {
         mindmapActivePathIdx = -1;
         mindmapHighlightedPathNodes = null;
       } else {
         mindmapActivePathIdx = gIdx;
-        // Podświetlamy wszystkie węzły z danej grupy wariantów
-        const allGroupNodes = new Set();
-        groups[gIdx].variants.forEach((v) => v.forEach((node) => allGroupNodes.add(node)));
-        mindmapHighlightedPathNodes = Array.from(allGroupNodes);
+        const activeNodes = new Set();
+        groups[gIdx].variants.forEach((v) => v.forEach((nodeId) => activeNodes.add(nodeId)));
+        mindmapHighlightedPathNodes = Array.from(activeNodes);
       }
 
       pathsEl.querySelectorAll("[data-mm-group-idx]").forEach((c, idx) => {
@@ -590,23 +700,31 @@ function renderMindmapDetail(model) {
     return;
   }
 
-  const kind = getMindmapCharKind(mindmapSelectedNodeId);
+  const meta = getMindmapNodeMeta(mindmapSelectedNodeId);
   const badgeText =
-    kind === "main" ? "Nasza postać" : kind === "external" ? "Postać spoza listy" : "Węzeł";
+    meta.kind === "main"
+      ? "Nasza postać"
+      : meta.kind === "external"
+        ? "Postać spoza listy (_X)"
+        : meta.kind === "hub"
+          ? "Główny węzeł (_0)"
+          : "Węzeł malutki";
 
   const outList = mindmapRowsData
-    .filter((r) => parseMindmapToken(r.ktoco).name === mindmapSelectedNodeId)
-    .flatMap((r) => splitMindmapTokens(r.wezly));
+    .filter((r) => registerOrParseToken(r.ktoco).id === meta.id)
+    .flatMap((r) => splitMindmapTokens(r.wezly))
+    .map((id) => getMindmapNodeLabel(id));
 
   const inSources = mindmapRowsData
-    .filter((r) => splitMindmapTokens(r.wezly).includes(mindmapSelectedNodeId))
-    .map((r) => parseMindmapToken(r.ktoco).name);
+    .filter((r) => splitMindmapTokens(r.wezly).includes(meta.id))
+    .map((r) => getMindmapNodeLabel(registerOrParseToken(r.ktoco).id));
 
-  const sharedOwners = Array.from(model.tagOwners.get(mindmapSelectedNodeId) || []);
+  const sharedOwners = Array.from(model.tagOwners.get(meta.id) || [])
+    .map((id) => getMindmapNodeLabel(id));
 
   el.innerHTML = `
     <div class="mindmap-card-head">
-      <span class="mindmap-card-title" style="font-size:14px;">${escapeHtml(mindmapSelectedNodeId)}</span>
+      <span class="mindmap-card-title" style="font-size:14px;">${escapeHtml(meta.label)}</span>
       <span class="mindmap-badge">${escapeHtml(badgeText)}</span>
     </div>
     <p class="mindmap-card-desc"><strong>Wychodzi do:</strong> ${escapeHtml(outList.join(", ") || "—")}</p>
@@ -621,22 +739,22 @@ function renderMindmapDetail(model) {
 
 function buildVisNodesArray(nodes, edges, adj) {
   const posMap = computeMindmapClusteredPositions(nodes, edges, adj);
-  return nodes.map((lbl) => {
-    const kind = getMindmapCharKind(lbl);
-    const col = getMindmapNodeColor(lbl);
-    const bg = "#170a33";
+  return nodes.map((nodeId) => {
+    const meta = getMindmapNodeMeta(nodeId);
+    const col = getMindmapNodeColor(nodeId);
+    const bg = meta.kind === "hub" ? "#221049" : "#170a33";
     const fontCol = "#f3e8ff";
-    const p = posMap.get(lbl) || { x: 0, y: 0 };
+    const p = posMap.get(nodeId) || { x: 0, y: 0 };
 
     return {
-      id: lbl,
-      label: lbl,
+      id: nodeId,
+      label: meta.label,
       baseBg: bg,
       x: p.x,
       y: p.y,
       shape: "box",
-      margin: 9,
-      borderWidth: 2,
+      margin: meta.kind === "tiny" ? 7 : 9,
+      borderWidth: meta.kind === "hub" ? 2.6 : 2,
       color: {
         background: bg,
         border: col,
@@ -644,8 +762,8 @@ function buildVisNodesArray(nodes, edges, adj) {
       },
       font: {
         color: fontCol,
-        size: 13,
-        bold: kind === "main"
+        size: meta.kind === "tiny" ? 12 : 13,
+        bold: meta.kind === "main" || meta.kind === "hub"
       }
     };
   });
