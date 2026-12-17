@@ -172,6 +172,7 @@ function buildMindmapGraphModel(rows) {
   const edgeSeen = new Set();
   const adj = new Map();
   const tagOwners = new Map();
+  const tier1Children = new Map();
 
   function addAdj(a, b) {
     if (!a || !b || a === b) return;
@@ -181,11 +182,36 @@ function buildMindmapGraphModel(rows) {
     adj.get(b).add(a);
   }
 
+  function registerTier1Relation(aId, bId) {
+    const metaA = getMindmapNodeMeta(aId);
+    const metaB = getMindmapNodeMeta(bId);
+
+    if (
+      metaA.kind === "tier1" &&
+      metaB.kind !== "main" &&
+      metaB.kind !== "external" &&
+      metaB.kind !== "tier1"
+    ) {
+      if (!tier1Children.has(metaA.id)) tier1Children.set(metaA.id, new Set());
+      tier1Children.get(metaA.id).add(metaB.id);
+    }
+    if (
+      metaB.kind === "tier1" &&
+      metaA.kind !== "main" &&
+      metaA.kind !== "external" &&
+      metaA.kind !== "tier1"
+    ) {
+      if (!tier1Children.has(metaB.id)) tier1Children.set(metaB.id, new Set());
+      tier1Children.get(metaB.id).add(metaA.id);
+    }
+  }
+
   function addEdge(fromId, toId, color) {
     if (!fromId || !toId || fromId === toId) return;
     nodesSet.add(fromId);
     nodesSet.add(toId);
     addAdj(fromId, toId);
+    registerTier1Relation(fromId, toId);
 
     const key = [fromId, toId].sort().join("--");
     if (edgeSeen.has(key)) return;
@@ -242,7 +268,8 @@ function buildMindmapGraphModel(rows) {
     nodes: Array.from(nodesSet),
     edges,
     adj,
-    tagOwners
+    tagOwners,
+    tier1Children
   };
 }
 
@@ -426,6 +453,20 @@ function resolveSkippedNodeIds(skipText, model) {
   return skippedIds;
 }
 
+function isTier1SubnodeSideJump(model, prevId, currId, nextId, goalId) {
+  if (!prevId || !currId || !nextId) return false;
+  if (getMindmapCharKind(currId) !== "tier1") return false;
+
+  if (nextId === goalId || isMindmapCharacterNode(prevId) || isMindmapCharacterNode(nextId)) {
+    return false;
+  }
+
+  const subnodes = model.tier1Children?.get(currId);
+  if (!subnodes || subnodes.size === 0) return false;
+
+  return subnodes.has(prevId) && subnodes.has(nextId) && prevId !== nextId;
+}
+
 function formatPathLabels(pathIds) {
   return pathIds.map((id) => getMindmapNodeLabel(id)).join(" → ");
 }
@@ -444,11 +485,16 @@ function findMindmapPaths(model, startId, goalId, skippedIds = new Set()) {
     }
     if (path.length > MAX_PATH_DEPTH) return;
 
+    const prevId = path.length >= 2 ? path[path.length - 2] : null;
+
     for (const nxt of model.adj.get(curr) || []) {
       if (results.length >= MAX_RAW_PATHS) return;
       if (visited.has(nxt)) continue;
       if (skippedIds.has(nxt)) continue;
       if (mindmapSkipOtherChars && nxt !== goalId && isMindmapCharacterNode(nxt)) {
+        continue;
+      }
+      if (isTier1SubnodeSideJump(model, prevId, curr, nxt, goalId)) {
         continue;
       }
       visited.add(nxt);
